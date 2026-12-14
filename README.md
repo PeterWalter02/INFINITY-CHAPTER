@@ -36,7 +36,7 @@ El proyecto usa Next.js con App Router, React, TypeScript y Tailwind CSS.
 
 ## Colaborar
 
-Consulta [AGENTS.md](AGENTS.md) antes de hacer cambios. Trabaja en una rama independiente y abre un Pull Request a `main` para revisión.
+Consulta [AGENTS.md](AGENTS.md) antes de hacer cambios. Trabaja en una rama independiente e integra mediante un Pull Request a `main` tras pasar las comprobaciones. Puedes solicitar una revisión si lo consideras útil.
 
 - [Configuración inicial](documentación/2026-12-14-configuracion-inicial.md)
 - [Rediseño editorial y créditos de las fotografías](documentación/2026-12-14-rediseno-editorial.md)

@@ -131,7 +131,7 @@ No incluir foro, chat, retos, importación masiva ni estanterías avanzadas como
 - Revisar `git status` antes de editar. Si hay cambios locales ajenos o conflictos, no descartarlos; consultar antes de continuar cuando afecten a la tarea.
 - Evitar que ambos desarrolladores modifiquen simultáneamente los mismos archivos cuando sea posible.
 - Realizar commits pequeños y descriptivos, por ejemplo `feat: añadir tarjetas de libros`.
-- Integrar mediante Pull Request, con revisión del otro desarrollador y comprobaciones satisfactorias.
+- Integrar mediante Pull Request con comprobaciones satisfactorias. La revisión del otro desarrollador es opcional, salvo que GitHub la exija para la rama de destino.
 - No hacer push, commits, merge, despliegues manuales ni cambios en la configuración remota sin autorización. Nunca hacer push directo a `main`, force push ni descartar cambios ajenos.
 - Aprovechar los despliegues de previsualización de Vercel si están habilitados. Confirmar que `main` es la rama de producción antes de depender de su despliegue automático.
 - No conectar previsualizaciones a datos sensibles de producción sin una decisión explícita.
