@@ -1,9 +1,12 @@
-import { books } from "../data/catalog";
+"use client";
+
 import { recommendations } from "../data/home-editorial";
 import { BookCover } from "./book-cover";
+import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
 
 export function Recommendations() {
+  const { books } = useCatalog();
   return (
     <section id="recomendaciones" className="shell content-section recommendations" aria-labelledby="recommendation-heading">
       <div className="section-heading">
@@ -11,7 +14,7 @@ export function Recommendations() {
           <p className="eyebrow section-kicker"><Icon name="star" /> LA BRÚJULA LITERARIA</p>
           <h2 id="recommendation-heading" className="section-title">Recomendaciones de lectura</h2>
         </div>
-        <p>Dos ideas de nuestro catálogo de prueba, según lo que te apetezca leer.</p>
+        <p>Dos lecturas de nuestro catálogo, según lo que te apetezca leer.</p>
       </div>
       <ul className="recommendation-grid">
         {recommendations.map((item) => {

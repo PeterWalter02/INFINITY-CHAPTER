@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { books, genres, getGenre, type GenreId } from "../data/catalog";
+import { genres, getGenre, type GenreId } from "../data/catalog";
 import { BookCard } from "./book-card";
+import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
 
 function normalize(value: string) {
@@ -10,6 +11,7 @@ function normalize(value: string) {
 }
 
 export function CatalogExplorer() {
+  const { books } = useCatalog();
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState<GenreId | null>(null);
   const [allBooks, setAllBooks] = useState(false);
@@ -53,7 +55,7 @@ export function CatalogExplorer() {
                 placeholder="Título o autoría…" autoComplete="off" />
               <button type="submit" className="search-submit">Buscar <Icon name="arrow" /></button>
             </div>
-            {terms.length > 0 && <p className="search-feedback">{resultLabel} en el catálogo de prueba. <a href="#destacados">Ir a resultados</a></p>}
+            {terms.length > 0 && <p className="search-feedback">{resultLabel} en el catálogo. <a href="#destacados">Ir a resultados</a></p>}
           </form>
         </div>
       </section>
@@ -86,9 +88,8 @@ export function CatalogExplorer() {
           <div>
             <p className="eyebrow section-kicker"><Icon name="book" /> LA ESTANTERÍA</p>
             <h2 id="book-heading" ref={heading} className="section-title" tabIndex={-1}>
-              {filtering ? "Resultados de exploración" : allBooks ? "Catálogo de prueba" : "Libros destacados"}
+              {filtering ? "Resultados de exploración" : allBooks ? "Catálogo" : "Libros destacados"}
             </h2>
-            <p className="collection-note">Libros, portadas y puntuaciones de demostración.</p>
           </div>
           {filtering ? (
             <button className="text-action" type="button" onClick={clearFilters}>Limpiar filtros <Icon name="close" /></button>

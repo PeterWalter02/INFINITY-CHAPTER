@@ -1,4 +1,5 @@
-import type { GenreId, DemoBook } from "../data/catalog";
+import Image from "next/image";
+import type { CatalogBook, GenreId } from "../data/catalog";
 
 const motifs: Record<GenreId, string> = {
   fantasia: "M36 94V56a44 44 0 0 1 88 0v38M43 94V56a37 37 0 0 1 74 0v38M50 94l19-24 13 14 12-17 16 27M80 34v20m-10-10h20M58 67l2-4 2 4-2 4Zm39-11 2-4 2 4-2 4Z",
@@ -13,17 +14,23 @@ const motifs: Record<GenreId, string> = {
   "no-ficcion": "M80 103c1-27-4-56 12-82m-12 57c-17-26-40-26-47-19 9 16 22 22 47 19Zm0 10c17-17 35-17 47-8-9 12-25 16-47 8Zm3-23c6-18 23-29 35-27-2 15-14 25-35 27Zm-3-11C64 38 66 23 71 16c13 4 17 18 9 38Z",
 };
 
-export function BookCover({ book }: { book: DemoBook }) {
+export function BookCover({ book }: { book: CatalogBook }) {
   return (
     <div className={`book-cover cover--${book.tone}`} aria-hidden="true">
-      <div className="cover-content">
-        <p className="cover-imprint">I<span>✦</span>C</p>
-        <svg className="cover-motif" viewBox="0 0 160 112" fill="none" focusable="false">
-          <path d={motifs[book.genre]} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <p className="cover-title">{book.title}</p>
-        <p className="cover-author">{book.author}</p>
-      </div>
+      {book.coverImage ? (
+        <div className="cover-artwork">
+          <Image src={book.coverImage} alt="" fill unoptimized />
+        </div>
+      ) : (
+        <div className="cover-content">
+          <p className="cover-imprint">I<span>✦</span>C</p>
+          <svg className="cover-motif" viewBox="0 0 160 112" fill="none" focusable="false">
+            <path d={motifs[book.genre]} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <p className="cover-title">{book.title}</p>
+          <p className="cover-author">{book.author}</p>
+        </div>
+      )}
     </div>
   );
 }

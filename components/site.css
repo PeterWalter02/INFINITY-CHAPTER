@@ -24,10 +24,14 @@
 .primary-nav a[aria-current]::after { content: ""; position: absolute; inset: auto 0 4px; height: 2px; border-radius: 2px; background: var(--forest-light); }
 .pending-link { color: var(--muted); }
 .pending-link small { font-size: .61rem; font-weight: 650; color: var(--muted); }
+.primary-nav .mobile-search { display: none; }
 .header-actions { grid-column: 3; grid-row: 1; display: flex; gap: 4px; align-items: center; }
 .header-search { display: flex; align-items: center; justify-content: space-between; gap: 15px; min-height: 44px; padding: 0 13px 0 16px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 1px solid color-mix(in srgb, var(--forest) 23%, transparent); font-size: .79rem; font-weight: 750; }
 .header-search:hover, .header-actions .icon-button:hover, .header-actions button[aria-expanded=true] { background: var(--sage); }
 .header-search svg { width: 17px; height: 17px; flex: none; }
+.header-admin { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .35rem; padding-inline: 10px; border-radius: 999px; background: var(--forest); color: var(--on-dark); font-size: .79rem; font-weight: 800; }
+.header-admin:hover, .header-admin[aria-current] { background: var(--forest-light); }
+.header-admin svg { width: 16px; height: 16px; flex: none; }
 .header-actions .profile-button { border-color: color-mix(in srgb, var(--forest) 36%, transparent); }
 .profile-button:hover { border-color: var(--forest-light); }
 .header-actions .menu-button { display: none; }
@@ -83,10 +87,20 @@
   .footer-signature { grid-column: 1 / -1; }
 }
 
+@media (max-width: 485px) {
+  .header-admin { padding-inline: 8px; }
+  .header-admin svg { display: none; }
+}
+
+@media (max-width: 450px) {
+  .brand-mark { display: none; }
+  .header-search { display: none; }
+  .primary-nav .mobile-search { display: block; }
+}
+
 @media (max-width: 370px) {
   .header-actions { gap: 0; }
-  .header-actions .icon-button, .header-search { width: 40px; }
-  .brand-mark { display: none; }
-  .brand { font-size: 1.22rem; }
+  .header-actions .icon-button { width: 40px; }
+  .brand { font-size: 1.1rem; }
   .footer-main { grid-template-columns: 1fr; }
 }

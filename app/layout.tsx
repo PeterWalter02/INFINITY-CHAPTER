@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { CatalogProvider } from "../components/catalog-provider";
 import "./globals.css";
 
 const manrope = localFont({ src: "./fonts/manrope.woff2", weight: "400 800", variable: "--type-ui" });
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es" className={`${manrope.variable} ${fraunces.variable}`}>
-      <body>{children}</body>
+      <body><CatalogProvider>{children}</CatalogProvider></body>
     </html>
   );
 }

@@ -25,6 +25,8 @@ const paths = {
   star: "m12 2 2.9 6.4 7.1.8-5.3 4.8 1.4 7-6.1-3.5L5.9 21l1.4-7L2 9.2l7.1-.8Z",
   check: "m5 12 4 4L19 6",
   book: "M12 6C9 3 5 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-3-1-7-1-10 2Zm0 0v15",
+  edit: "m15 5 4 4M4 20l5-1 11-11a2.8 2.8 0 0 0-4-4L5 15l-1 5Z",
+  plus: "M12 5v14M5 12h14",
 };
 
 export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: keyof typeof paths }) {
