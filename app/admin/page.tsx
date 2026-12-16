@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BookAdmin } from "../../components/book-admin";
+import { CatalogAccess } from "../../components/catalog-access";
 import { Header } from "../../components/header";
 import "./admin.css";
 
@@ -14,7 +14,7 @@ export default function AdminPage() {
       <a className="skip-link" href="#contenido">Saltar al contenido</a>
       <Header isAdmin />
       <main id="contenido" className="shell admin-main" tabIndex={-1}>
-        <BookAdmin />
+        <CatalogAccess />
       </main>
     </div>
   );

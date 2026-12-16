@@ -1,40 +1,54 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { initialBooks, type CatalogBook } from "../data/catalog";
-import { readLocalBooks, writeLocalBook } from "../data/local-catalog";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { CatalogBook } from "../data/catalog";
+import { listBooks, persistBook, supabase } from "../data/supabase-catalog";
 
 const CatalogContext = createContext<{
   books: readonly CatalogBook[];
   status: "loading" | "ready" | "unavailable";
-  saveBook: (book: CatalogBook) => Promise<void>;
+  refresh: () => void;
+  saveBook: (book: CatalogBook, coverFile: File | null) => Promise<CatalogBook>;
 } | null>(null);
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
-  const [edits, setEdits] = useState<readonly CatalogBook[]>([]);
+  const [books, setBooks] = useState<readonly CatalogBook[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
+  const request = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    readLocalBooks().then((stored) => {
-      if (!active) return;
-      setEdits(stored);
+  const refresh = useCallback(() => {
+    if (!supabase) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    listBooks(controller.signal).then((stored) => {
+      if (controller.signal.aborted) return;
+      setBooks(stored);
       setStatus("ready");
     }, () => {
-      if (active) setStatus("unavailable");
+      if (!controller.signal.aborted) setStatus("unavailable");
     });
-    return () => { active = false; };
   }, []);
 
-  const byId = new Map(initialBooks.map((book) => [book.id, book]));
-  for (const book of edits) byId.set(book.id, book);
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      request.current?.abort();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [refresh]);
 
-  async function saveBook(book: CatalogBook) {
-    await writeLocalBook(book);
-    setEdits((current) => [...current.filter(({ id }) => id !== book.id), book]);
+  async function saveBook(book: CatalogBook, coverFile: File | null) {
+    const saved = await persistBook(book, coverFile);
+    setBooks((current) => [...current.filter(({ id }) => id !== saved.id), saved]
+      .sort((a, b) => a.title.localeCompare(b.title, "es")));
+    refresh();
+    return saved;
   }
 
-  return <CatalogContext.Provider value={{ books: [...byId.values()], status, saveBook }}>{children}</CatalogContext.Provider>;
+  return <CatalogContext.Provider value={{ books, status: supabase ? status : "unavailable", refresh, saveBook }}>{children}</CatalogContext.Provider>;
 }
 
 export function useCatalog() {

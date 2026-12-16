@@ -4,22 +4,21 @@ Plataforma de descubrimiento de libros y comunidad lectora creada por Ana y Rub�
 
 ## Ejecutar en local
 
-Requisitos: **Node.js 22 o 24** y **npm**. Esta versión no necesita variables de entorno ni una base de datos.
+Requisitos: **Node.js 22 o 24**, **npm** y acceso al proyecto de desarrollo de Supabase.
 
 ```bash
 git clone https://github.com/PeterWalter02/INFINITY-CHAPTER.git
 cd INFINITY-CHAPTER
 npm ci
-npm run dev
 ```
 
-Abrir [http://localhost:3000](http://localhost:3000). Si ya tienes el repositorio clonado, basta con ejecutar los comandos de npm desde su carpeta.
+Copia `.env.example` a `.env.local` y rellena `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` con la URL y la clave **publicable** del mismo proyecto de Supabase. Si ya tienes el repositorio clonado, puedes hacer estos pasos desde su carpeta. Ejecuta `npm run dev` y abre [http://localhost:3000](http://localhost:3000).
 
-## Administrar el catálogo local
+## Administrar el catálogo compartido
 
-En la cabecera, entra en **Admin** ([`/admin`](http://localhost:3000/admin)). Filtra por género para encontrar un libro o pulsa **Nuevo libro**. Puedes editar sus datos y cargar una portada JPG, PNG o WebP de hasta 5 MB. La vista previa muestra la imagen dentro de la base de color; si la quitas, vuelve el diseño ilustrado.
+En la cabecera, entra en **Admin** ([`/admin`](http://localhost:3000/admin)) e inicia sesión con una cuenta de la aplicación autorizada para editar. Si aún no tienes una, sigue los [pasos de alta de editores](documentación/2026-12-16-catalogo-compartido.md#dar-acceso-al-panel-de-la-web).
 
-Pulsa **Guardar libro** para ver el cambio en el catálogo. En esta etapa el panel no requiere login: los cambios se conservan al recargar, pero solo en el navegador y la dirección desde los que los hiciste.
+Pulsa **Nuevo libro** o elige uno existente. Puedes cargar una portada JPG, PNG o WebP de hasta 5 MB. Al pulsar **Guardar libro**, la ficha y su portada se guardan en Supabase y aparecen en los demás navegadores al volver a la pestaña o recargar la web.
 
 ## Comprobaciones
 
@@ -36,7 +35,8 @@ El proyecto usa Next.js con App Router, React, TypeScript y Tailwind CSS.
 
 - `app/`: página principal, panel de administración, metadatos, fuentes y estilos globales.
 - `components/`: navegación, carrusel, explorador de libros y otros componentes de la portada.
-- `data/`: catálogo inicial y contenido editorial local.
+- `data/`: géneros, contenido editorial y acceso al catálogo de Supabase.
+- `supabase/`: migraciones de la base de datos y libros iniciales.
 - `public/lecturas/`: fotografías y textura de la portada.
 - [`documentación/`](documentación/): decisiones, comprobaciones y procedencia de recursos.
 
@@ -46,4 +46,5 @@ Consulta [AGENTS.md](AGENTS.md) antes de hacer cambios. Trabaja en una rama inde
 
 - [Configuración inicial](documentación/2026-12-14-configuracion-inicial.md)
 - [Rediseño editorial y créditos de las fotografías](documentación/2026-12-14-rediseno-editorial.md)
-- [Administración local del catálogo](documentación/2026-12-15-admin-local.md)
+- [Administración local del catálogo (etapa anterior)](documentación/2026-12-15-admin-local.md)
+- [Catálogo compartido con Supabase](documentación/2026-12-16-catalogo-compartido.md)

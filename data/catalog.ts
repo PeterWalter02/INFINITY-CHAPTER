@@ -1,14 +1,14 @@
 export const genres = [
-  { id: "fantasia", name: "Fantasía", icon: "sparkles", tone: "sage" },
-  { id: "romance", name: "Romance", icon: "heart", tone: "rose" },
-  { id: "misterio", name: "Misterio", icon: "key", tone: "sand" },
-  { id: "ciencia-ficcion", name: "Ciencia ficción", icon: "orbit", tone: "lilac" },
-  { id: "drama", name: "Drama", icon: "waves", tone: "blue" },
-  { id: "thriller", name: "Thriller", icon: "bolt", tone: "sand" },
-  { id: "terror", name: "Terror", icon: "moon", tone: "lilac" },
-  { id: "juvenil", name: "Juvenil", icon: "sun", tone: "rose" },
-  { id: "historica", name: "Novela histórica", icon: "arch", tone: "blue" },
-  { id: "no-ficcion", name: "No ficción", icon: "leaf", tone: "sage" },
+  { id: "fantasia", name: "Fantasía", icon: "sparkles", tone: "sage", defaultCoverTone: "forest" },
+  { id: "romance", name: "Romance", icon: "heart", tone: "rose", defaultCoverTone: "coral" },
+  { id: "misterio", name: "Misterio", icon: "key", tone: "sand", defaultCoverTone: "ink" },
+  { id: "ciencia-ficcion", name: "Ciencia ficción", icon: "orbit", tone: "lilac", defaultCoverTone: "violet" },
+  { id: "drama", name: "Drama", icon: "waves", tone: "blue", defaultCoverTone: "ocean" },
+  { id: "thriller", name: "Thriller", icon: "bolt", tone: "sand", defaultCoverTone: "amber" },
+  { id: "terror", name: "Terror", icon: "moon", tone: "lilac", defaultCoverTone: "violet" },
+  { id: "juvenil", name: "Juvenil", icon: "sun", tone: "rose", defaultCoverTone: "coral" },
+  { id: "historica", name: "Novela histórica", icon: "arch", tone: "blue", defaultCoverTone: "ocean" },
+  { id: "no-ficcion", name: "No ficción", icon: "leaf", tone: "sage", defaultCoverTone: "forest" },
 ] as const;
 
 export type GenreId = (typeof genres)[number]["id"];
@@ -35,6 +35,8 @@ export type CatalogBook = {
   tone: keyof typeof coverTones;
   featured?: boolean;
   coverImage?: string;
+  coverPath?: string;
+  editorialKey?: string;
 };
 
 // Obras publicadas con portadas ilustradas propias y sin puntuaciones iniciales.

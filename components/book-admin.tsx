@@ -1,18 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { coverTones, genres, getGenre, type CatalogBook, type GenreId } from "../data/catalog";
+import { coverExtension, coverExtensions, maxCoverSize } from "../data/supabase-catalog";
 import { BookCover } from "./book-cover";
 import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
 
-const imageTypes = ["image/jpeg", "image/png", "image/webp"];
-const maxImageSize = 5 * 1024 * 1024;
-
 async function readCover(file: File): Promise<string> {
-  if (!imageTypes.includes(file.type)) throw new Error("Elige una imagen JPG, PNG o WebP.");
-  if (file.size > maxImageSize) throw new Error("La imagen no puede superar los 5 MB.");
+  if (!coverExtension(file.type)) throw new Error("Elige una imagen JPG, PNG o WebP.");
+  if (file.size > maxCoverSize) throw new Error("La imagen no puede superar los 5 MB.");
 
   try {
     const bitmap = await createImageBitmap(file);
@@ -29,15 +26,17 @@ async function readCover(file: File): Promise<string> {
   });
 }
 
-function newBook(genre: GenreId | ""): CatalogBook {
-  return { id: "", title: "", author: "", genre: genre || genres[0].id, tone: "forest" };
+function newBook(genreId: GenreId | ""): CatalogBook {
+  const genre = getGenre(genreId || genres[0].id);
+  return { id: "", title: "", author: "", genre: genre.id, tone: genre.defaultCoverTone };
 }
 
 export function BookAdmin() {
-  const { books, status, saveBook } = useCatalog();
+  const { books, status, refresh, saveBook } = useCatalog();
   const [genreFilter, setGenreFilter] = useState<GenreId | "">("");
   const [draft, setDraft] = useState(() => newBook(""));
   const [rating, setRating] = useState("");
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<"image" | "save" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -46,6 +45,7 @@ export function BookAdmin() {
   function openEditor(book: CatalogBook) {
     setDraft(book);
     setRating(book.sampleRating?.toString() ?? "");
+    setCoverFile(null);
     setError("");
     setNotice("");
   }
@@ -57,6 +57,7 @@ export function BookAdmin() {
     try {
       const coverImage = await readCover(file);
       setDraft((current) => ({ ...current, coverImage }));
+      setCoverFile(file);
       setNotice("Imagen lista para previsualizar. Guarda el libro para aplicar el cambio.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo leer el archivo de portada.");
@@ -79,13 +80,13 @@ export function BookAdmin() {
 
     setBusy("save");
     try {
-      const book = { ...draft, id: draft.id || crypto.randomUUID(), title, author, sampleRating: rating === "" ? undefined : Number(rating) };
-      await saveBook(book);
+      const book = await saveBook({ ...draft, title, author, sampleRating: rating === "" ? undefined : Number(rating) }, coverFile);
       setDraft(book);
+      setCoverFile(null);
       if (genreFilter) setGenreFilter(book.genre);
-      setNotice(`«${book.title}» se ha guardado en el catálogo local.`);
-    } catch {
-      setError("No se pudo guardar. Comprueba que el navegador permita guardar datos y tenga espacio disponible.");
+      setNotice(`«${book.title}» se ha guardado en el catálogo compartido.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo guardar el libro.");
     } finally {
       setBusy(null);
     }
@@ -93,17 +94,11 @@ export function BookAdmin() {
 
   return (
     <>
-      <div className="admin-intro">
-        <div>
-          <p className="eyebrow section-kicker"><Icon name="edit" /> MESA DE EDICIÓN</p>
-          <h1 className="section-title">Administración del catálogo</h1>
-          <p>Añade libros a cada género y personaliza sus portadas.</p>
-        </div>
-        <Link className="text-action" href="/#destacados"><Icon name="left" /> Volver al catálogo</Link>
-      </div>
-      <p className="admin-local"><strong>Modo local.</strong> El panel no requiere iniciar sesión. Los cambios se guardan en este navegador.</p>
-      {status === "loading" && <p role="status">Cargando el catálogo local…</p>}
-      {status === "unavailable" && <p className="admin-error" role="alert">No se pudo abrir el catálogo local. Comprueba que el navegador permita guardar datos y recarga la página.</p>}
+      {status === "loading" && <p role="status">Cargando el catálogo compartido…</p>}
+      {status === "unavailable" && <div className="admin-error">
+        <p role="alert">No se pudo abrir el catálogo compartido.</p>
+        <button className="text-action" type="button" onClick={refresh}>Reintentar</button>
+      </div>}
       {status === "ready" && (
         <div className="admin-workspace">
           <section className="admin-panel" aria-labelledby="admin-library">
@@ -144,15 +139,23 @@ export function BookAdmin() {
                 <div className="admin-field-row">
                   <div className="admin-field">
                     <label htmlFor="admin-book-genre">Género</label>
-                    <select id="admin-book-genre" value={draft.genre} onChange={(event) => setDraft({ ...draft, genre: event.target.value as GenreId })}>
+                    <select id="admin-book-genre" value={draft.genre} onChange={(event) => {
+                      const genre = getGenre(event.target.value as GenreId);
+                      setDraft((current) => ({
+                        ...current,
+                        genre: genre.id,
+                        tone: current.id ? current.tone : genre.defaultCoverTone,
+                      }));
+                    }}>
                       {genres.map((genre) => <option key={genre.id} value={genre.id}>{genre.name}</option>)}
                     </select>
                   </div>
                   <div className="admin-field">
                     <label htmlFor="admin-book-tone">Color de la base</label>
-                    <select id="admin-book-tone" value={draft.tone} onChange={(event) => setDraft({ ...draft, tone: event.target.value as CatalogBook["tone"] })}>
+                    <select id="admin-book-tone" value={draft.tone} aria-describedby={draft.id ? undefined : "admin-tone-help"} onChange={(event) => setDraft({ ...draft, tone: event.target.value as CatalogBook["tone"] })}>
                       {Object.entries(coverTones).map(([tone, name]) => <option key={tone} value={tone}>{name}</option>)}
                     </select>
+                    {!draft.id && <p className="admin-help" id="admin-tone-help">Se propone según el género. Puedes cambiarlo.</p>}
                   </div>
                 </div>
                 <label>
@@ -166,7 +169,7 @@ export function BookAdmin() {
                 <div>
                   <label>
                     {draft.coverImage ? "Cambiar imagen de portada" : "Añadir imagen de portada"}
-                    <input type="file" accept={imageTypes.join(",")} aria-describedby="admin-image-help" onChange={(event) => {
+                    <input type="file" accept={Object.keys(coverExtensions).join(",")} aria-describedby="admin-image-help" onChange={(event) => {
                       const file = event.target.files?.[0];
                       event.target.value = "";
                       if (file) void loadCover(file);
@@ -175,7 +178,8 @@ export function BookAdmin() {
                   <p className="admin-help" id="admin-image-help">JPG, PNG o WebP, hasta 5 MB. Se muestra completa dentro de la base.</p>
                   {draft.coverImage && (
                     <button className="text-action" type="button" onClick={() => {
-                      setDraft({ ...draft, coverImage: undefined });
+                      setDraft({ ...draft, coverImage: undefined, coverPath: undefined });
+                      setCoverFile(null);
                       setError("");
                       setNotice("Se mostrará la portada ilustrada al guardar.");
                     }}><Icon name="close" /> Quitar imagen</button>

@@ -11,7 +11,7 @@ function normalize(value: string) {
 }
 
 export function CatalogExplorer() {
-  const { books } = useCatalog();
+  const { books, status, refresh } = useCatalog();
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState<GenreId | null>(null);
   const [allBooks, setAllBooks] = useState(false);
@@ -55,7 +55,7 @@ export function CatalogExplorer() {
                 placeholder="Título o autoría…" autoComplete="off" />
               <button type="submit" className="search-submit">Buscar <Icon name="arrow" /></button>
             </div>
-            {terms.length > 0 && <p className="search-feedback">{resultLabel} en el catálogo. <a href="#destacados">Ir a resultados</a></p>}
+            {terms.length > 0 && status === "ready" && <p className="search-feedback">{resultLabel} en el catálogo. <a href="#destacados">Ir a resultados</a></p>}
           </form>
         </div>
       </section>
@@ -80,7 +80,7 @@ export function CatalogExplorer() {
             </li>
           ))}
         </ul>
-        {genre && <p className="genre-feedback">Filtro: <strong>{getGenre(genre).name}</strong> · <a href="#destacados">Ver {resultLabel}</a></p>}
+        {genre && <p className="genre-feedback">Filtro: <strong>{getGenre(genre).name}</strong>{status === "ready" && <> · <a href="#destacados">Ver {resultLabel}</a></>}</p>}
       </section>
 
       <section id="destacados" className="shell content-section featured-section" aria-labelledby="book-heading">
@@ -99,16 +99,21 @@ export function CatalogExplorer() {
             </button>
           )}
         </div>
-        <p className="sr-only" role="status">{filtering || allBooks ? `${resultLabel}${genre ? ` en ${getGenre(genre).name}` : ""}.` : "Mostrando los libros destacados."}</p>
-        {visibleBooks.length > 0 ? (
-          <ul className="book-grid">{visibleBooks.map((book) => <li key={book.id}><BookCard book={book} /></li>)}</ul>
-        ) : (
+        {status === "loading" && <p role="status">Cargando el catálogo…</p>}
+        {status === "unavailable" && <div className="empty-results">
+          <p role="alert">No se pudo cargar el catálogo.</p>
+          <button className="text-action" type="button" onClick={refresh}>Reintentar</button>
+        </div>}
+        {status === "ready" && <>
+          <p className="sr-only" role="status">{filtering || allBooks ? `${resultLabel}${genre ? ` en ${getGenre(genre).name}` : ""}.` : "Mostrando los libros destacados."}</p>
+          {visibleBooks.length > 0 ? <ul className="book-grid">{visibleBooks.map((book) => <li key={book.id}><BookCard book={book} /></li>)}</ul> : (
           <div className="empty-results">
             <Icon name="search" />
-            <h3>No encontramos libros con esos filtros</h3>
-            <p>Prueba con otro título, otra autoría o desactiva el filtro de género.</p>
+            <h3>{filtering ? "No encontramos libros con esos filtros" : allBooks ? "Todavía no hay libros en el catálogo" : "Todavía no hay libros destacados"}</h3>
+            {filtering && <p>Prueba con otro título, otra autoría o desactiva el filtro de género.</p>}
           </div>
-        )}
+          )}
+        </>}
       </section>
     </>
   );

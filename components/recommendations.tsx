@@ -6,7 +6,12 @@ import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
 
 export function Recommendations() {
-  const { books } = useCatalog();
+  const { books, status } = useCatalog();
+  const items = recommendations.flatMap((item) => {
+    const book = books.find(({ editorialKey }) => editorialKey === item.bookId);
+    return book ? [{ item, book }] : [];
+  });
+  if (status !== "ready" || items.length === 0) return null;
   return (
     <section id="recomendaciones" className="shell content-section recommendations" aria-labelledby="recommendation-heading">
       <div className="section-heading">
@@ -17,10 +22,7 @@ export function Recommendations() {
         <p>Dos lecturas de nuestro catálogo, según lo que te apetezca leer.</p>
       </div>
       <ul className="recommendation-grid">
-        {recommendations.map((item) => {
-          const book = books.find(({ id }) => id === item.bookId);
-          if (!book) return null;
-          return (
+        {items.map(({ item, book }) => (
             <li key={item.bookId}>
               <article className={`recommendation-card tone--${item.tone}`}>
                 <div className="recommendation-copy">
@@ -32,8 +34,7 @@ export function Recommendations() {
                 <div className="recommendation-cover"><BookCover book={book} /></div>
               </article>
             </li>
-          );
-        })}
+        ))}
       </ul>
     </section>
   );

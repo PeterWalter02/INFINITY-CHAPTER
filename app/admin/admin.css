@@ -2,7 +2,9 @@
 .admin-intro { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 7px 22px; }
 .admin-intro h1 { font-size: clamp(2.1rem, 5.3vw, 4.1rem); }
 .admin-intro p:last-child { margin-block-start: 10px; color: var(--muted); }
-.admin-local { margin-block: 22px; padding: 11px 15px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--sage); font-size: .85rem; }
+.admin-note { margin-block: 22px; padding: 11px 15px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--sage); font-size: .85rem; }
+.admin-session { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.admin-login { margin-block: 22px; max-width: 24rem; }
 
 .admin-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.8fr); gap: clamp(13px, 2vw, 24px); align-items: start; }
 .admin-panel { min-width: 0; padding: clamp(14px, 2.2vw, 28px); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface) url("/lecturas/papel.svg"); }
