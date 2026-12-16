@@ -12,9 +12,10 @@ Mostrar los mismos libros en la portada y en `/admin`, y guardar los cambios de 
 
 - La portada consulta `public.books`; conserva la búsqueda, los filtros, los destacados y las recomendaciones. Consulta de nuevo el catálogo al volver a la pestaña.
 - `/admin` utiliza Supabase Auth con correo y contraseña. La función `can_edit_catalog()` comprueba el identificador de la cuenta en `private.catalog_editors`. Las políticas de PostgreSQL y Storage comprueban el permiso en cada escritura.
-- Al crear un libro en `/admin`, el género preselecciona el color de la portada (por ejemplo, coral para Romance). El color se puede ajustar manualmente y los libros existentes conservan el suyo al editarlos.
+- Los diez géneros tienen colores distintos en sus tarjetas y en sus portadas predeterminadas. Al crear un libro en `/admin`, el género preselecciona el color (por ejemplo, coral para Romance y dorado para Juvenil). El color se puede ajustar manualmente y los libros existentes conservan el suyo al editarlos.
 - Las portadas se suben al bucket público `book-covers` con un límite de 5 MB y tipos JPEG, PNG y WebP. La tabla guarda la ruta, no el archivo.
 - La migración `20261216_share_catalog.sql` conserva las filas existentes y asigna referencias estables a las dos recomendaciones. El `seed.sql` incluye esas referencias para instalaciones nuevas.
+- La migración `2026121601_expand_cover_palette.sql` amplía los colores admitidos por Supabase sin modificar los libros ya guardados.
 
 ## Dar acceso al panel de la web
 

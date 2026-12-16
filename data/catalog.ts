@@ -1,14 +1,14 @@
 export const genres = [
   { id: "fantasia", name: "Fantasía", icon: "sparkles", tone: "sage", defaultCoverTone: "forest" },
   { id: "romance", name: "Romance", icon: "heart", tone: "rose", defaultCoverTone: "coral" },
-  { id: "misterio", name: "Misterio", icon: "key", tone: "sand", defaultCoverTone: "ink" },
+  { id: "misterio", name: "Misterio", icon: "key", tone: "slate", defaultCoverTone: "ink" },
   { id: "ciencia-ficcion", name: "Ciencia ficción", icon: "orbit", tone: "lilac", defaultCoverTone: "violet" },
   { id: "drama", name: "Drama", icon: "waves", tone: "blue", defaultCoverTone: "ocean" },
   { id: "thriller", name: "Thriller", icon: "bolt", tone: "sand", defaultCoverTone: "amber" },
-  { id: "terror", name: "Terror", icon: "moon", tone: "lilac", defaultCoverTone: "violet" },
-  { id: "juvenil", name: "Juvenil", icon: "sun", tone: "rose", defaultCoverTone: "coral" },
-  { id: "historica", name: "Novela histórica", icon: "arch", tone: "blue", defaultCoverTone: "ocean" },
-  { id: "no-ficcion", name: "No ficción", icon: "leaf", tone: "sage", defaultCoverTone: "forest" },
+  { id: "terror", name: "Terror", icon: "moon", tone: "wine", defaultCoverTone: "burgundy" },
+  { id: "juvenil", name: "Juvenil", icon: "sun", tone: "sunshine", defaultCoverTone: "gold" },
+  { id: "historica", name: "Novela histórica", icon: "arch", tone: "clay", defaultCoverTone: "sepia" },
+  { id: "no-ficcion", name: "No ficción", icon: "leaf", tone: "mint", defaultCoverTone: "teal" },
 ] as const;
 
 export type GenreId = (typeof genres)[number]["id"];
@@ -20,6 +20,10 @@ export const coverTones = {
   violet: "Violeta",
   ocean: "Azul océano",
   amber: "Ámbar",
+  burgundy: "Granate",
+  gold: "Dorado",
+  sepia: "Sepia",
+  teal: "Verde petróleo",
 };
 
 export function getGenre(genreId: GenreId) {
@@ -47,8 +51,8 @@ export const initialBooks: readonly CatalogBook[] = [
   { id: "dune", title: "Dune", author: "Frank Herbert", genre: "ciencia-ficcion", tone: "violet", featured: true },
   { id: "la-casa-de-bernarda-alba", title: "La casa de Bernarda Alba", author: "Federico García Lorca", genre: "drama", tone: "ocean", featured: true },
   { id: "la-chica-del-tren", title: "La chica del tren", author: "Paula Hawkins", genre: "thriller", tone: "amber" },
-  { id: "dracula", title: "Drácula", author: "Bram Stoker", genre: "terror", tone: "violet" },
-  { id: "los-juegos-del-hambre", title: "Los juegos del hambre", author: "Suzanne Collins", genre: "juvenil", tone: "coral" },
-  { id: "los-pilares-de-la-tierra", title: "Los pilares de la Tierra", author: "Ken Follett", genre: "historica", tone: "ocean" },
-  { id: "el-infinito-en-un-junco", title: "El infinito en un junco", author: "Irene Vallejo", genre: "no-ficcion", tone: "forest" },
+  { id: "dracula", title: "Drácula", author: "Bram Stoker", genre: "terror", tone: "burgundy" },
+  { id: "los-juegos-del-hambre", title: "Los juegos del hambre", author: "Suzanne Collins", genre: "juvenil", tone: "gold" },
+  { id: "los-pilares-de-la-tierra", title: "Los pilares de la Tierra", author: "Ken Follett", genre: "historica", tone: "sepia" },
+  { id: "el-infinito-en-un-junco", title: "El infinito en un junco", author: "Irene Vallejo", genre: "no-ficcion", tone: "teal" },
 ];
