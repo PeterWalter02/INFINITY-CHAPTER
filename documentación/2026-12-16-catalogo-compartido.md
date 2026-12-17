@@ -12,9 +12,10 @@ Mostrar los mismos libros en la portada y en `/admin`, y guardar los cambios de 
 
 - La portada consulta `public.books`; conserva la búsqueda, los filtros, los destacados y las recomendaciones. Consulta de nuevo el catálogo al volver a la pestaña.
 - `/admin` utiliza Supabase Auth con correo y contraseña. La función `can_edit_catalog()` comprueba el identificador de la cuenta en `private.catalog_editors`. Las políticas de PostgreSQL y Storage comprueban el permiso en cada escritura.
-- Al crear un libro en `/admin`, el género preselecciona el color de la portada (por ejemplo, coral para Romance). El color se puede ajustar manualmente y los libros existentes conservan el suyo al editarlos.
+- Los diez géneros tienen colores distintos en sus tarjetas y en sus portadas predeterminadas. Al crear un libro en `/admin`, el género preselecciona el color (por ejemplo, coral para Romance y dorado para Juvenil). El color se puede ajustar manualmente y los libros existentes conservan el suyo al editarlos.
 - Las portadas se suben al bucket público `book-covers` con un límite de 5 MB y tipos JPEG, PNG y WebP. La tabla guarda la ruta, no el archivo.
 - La migración `20261216_share_catalog.sql` conserva las filas existentes y asigna referencias estables a las dos recomendaciones. El `seed.sql` incluye esas referencias para instalaciones nuevas.
+- La migración `2026121601_expand_cover_palette.sql` amplía los colores admitidos por Supabase sin modificar los libros ya guardados.
 
 ## Dar acceso al panel de la web
 
@@ -52,3 +53,11 @@ Para quitar el permiso, elimina únicamente ese `user_id` de `private.catalog_ed
 - No se ha probado la carga de un archivo completo desde `/admin` con una cuenta real: aún no se han dado de alta las cuentas editoras.
 - Los libros y las portadas guardados anteriormente en IndexedDB no se importan automáticamente.
 - Sustituir o quitar una portada no borra el archivo anterior de Storage. La ficha deja de usarlo al guardar el cambio.
+
+## Eliminar libros y color de Fantasía
+
+Aplica las migraciones pendientes de Supabase en orden, incluida `supabase/migrations/2026121602_catalog_delete_and_sage.sql`. Esta permite borrar fichas solo a las cuentas editoras y cambia al verde salvia claro los libros de Fantasía que todavía usan el color predeterminado anterior (`forest`). Los demás colores guardados se conservan; el color predeterminado de No ficción es verde petróleo.
+
+Para comprobar el flujo, crea un libro de prueba en **Admin**. Selecciónalo, pulsa **Eliminar libro** y cancela para comprobar que la ficha sigue en la estantería. Vuelve a pulsar el botón, confirma y verifica que ya no aparece al recargar la portada. El borrado elimina la ficha, pero conserva el archivo de portada en Storage.
+
+En PostgreSQL 16 local se comprobaron la migración de colores y los permisos de cuentas editoras, lectoras y anónimas. En Chrome, con Supabase simulado, se verificaron los colores, la visibilidad del botón según el permiso, la cancelación, el mensaje de error y la desaparición de la ficha al confirmar.

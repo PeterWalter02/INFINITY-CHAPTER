@@ -83,3 +83,8 @@ export async function persistBook(book: CatalogBook, coverFile: File | null) {
   if (error) throw new Error("No se pudo guardar el libro. Comprueba la conexión y que tu cuenta siga autorizada.");
   return toBook(data);
 }
+
+export async function removeBook(id: string) {
+  const { error } = await client().from("books").delete().eq("id", id).select("id").single();
+  if (error) throw new Error("No se pudo eliminar el libro. Comprueba que siga en el catálogo y que tu cuenta siga autorizada.");
+}

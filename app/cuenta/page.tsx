@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Header } from "../../components/header";
+import { PasswordRecovery } from "../../components/password-recovery";
 import { ReaderAccount } from "../../components/reader-account";
 
 export const metadata: Metadata = {
@@ -14,7 +15,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <a className="skip-link" href="#contenido">Saltar al contenido</a>
       <Header isAccount />
       <main id="contenido" className="shell account-main" tabIndex={-1}>
-        <ReaderAccount mode={modo === "registro" ? "register" : "login"} />
+        {modo === "recuperar" ? <PasswordRecovery /> : <ReaderAccount mode={modo === "registro" ? "register" : "login"} />}
       </main>
     </div>
   );

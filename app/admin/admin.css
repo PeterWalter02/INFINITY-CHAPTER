@@ -27,6 +27,8 @@
 .admin-preview .book-cover { width: min(100%, 170px); }
 .admin-preview > p { color: var(--muted); font-size: .77rem; }
 .admin-submit { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 14px; margin-block-start: 20px; }
+.admin-submit .admin-delete { border: 1px solid var(--rose-ink); background: var(--surface); color: var(--rose-ink); }
+.admin-submit .admin-delete:not(:disabled):hover { background: var(--rose); }
 .admin-submit p { color: var(--forest); font-size: .82rem; font-weight: 700; overflow-wrap: anywhere; }
 .admin-error { margin-block-start: 9px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--rose); color: var(--rose-ink); font-size: .86rem; font-weight: 750; }
 

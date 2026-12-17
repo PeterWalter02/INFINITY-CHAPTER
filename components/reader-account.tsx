@@ -26,6 +26,7 @@ export function ReaderAccount({ mode }: { mode: "login" | "register" }) {
         ) : (
           <>
             <AccountForm key={mode} mode={mode} />
+            {!registering && <p className="account-help"><Link className="text-action" href="/cuenta?modo=recuperar">¿Olvidaste tu contraseña?</Link></p>}
             <p className="account-help">
               {registering ? "¿Ya tienes cuenta? " : "¿Aún no tienes cuenta? "}
               <Link className="text-action" href={registering ? "/cuenta" : "/cuenta?modo=registro"}>

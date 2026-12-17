@@ -32,15 +32,16 @@ function newBook(genreId: GenreId | ""): CatalogBook {
 }
 
 export function BookAdmin() {
-  const { books, status, refresh, saveBook } = useCatalog();
+  const { books, status, refresh, saveBook, deleteBook } = useCatalog();
   const [genreFilter, setGenreFilter] = useState<GenreId | "">("");
   const [draft, setDraft] = useState(() => newBook(""));
   const [rating, setRating] = useState("");
   const [coverFile, setCoverFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState<"image" | "save" | null>(null);
+  const [busy, setBusy] = useState<"image" | "save" | "delete" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const listedBooks = books.filter((book) => !genreFilter || book.genre === genreFilter);
+  const selectedBook = books.find((book) => book.id === draft.id);
 
   function openEditor(book: CatalogBook) {
     setDraft(book);
@@ -87,6 +88,25 @@ export function BookAdmin() {
       setNotice(`«${book.title}» se ha guardado en el catálogo compartido.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo guardar el libro.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function removeBook() {
+    if (busy || !selectedBook) return;
+    const { id, title } = selectedBook;
+    if (!window.confirm(`¿Eliminar «${title}» del catálogo compartido? Esta acción no se puede deshacer.`)) return;
+
+    setError("");
+    setNotice("");
+    setBusy("delete");
+    try {
+      await deleteBook(id);
+      openEditor(newBook(genreFilter));
+      setNotice(`«${title}» se ha eliminado del catálogo compartido.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo eliminar el libro.");
     } finally {
       setBusy(null);
     }
@@ -194,7 +214,12 @@ export function BookAdmin() {
             </div>
             <div className="admin-submit">
               <button className="primary-button" type="submit" disabled={busy !== null}><Icon name="check" /> Guardar libro</button>
-              <p role="status">{busy === "image" ? "Preparando la imagen…" : busy === "save" ? "Guardando el libro…" : notice}</p>
+              {selectedBook && (
+                <button className="primary-button admin-delete" type="button" disabled={busy !== null} onClick={removeBook}>
+                  <Icon name="trash" /> Eliminar libro
+                </button>
+              )}
+              <p role="status">{busy === "image" ? "Preparando la imagen…" : busy === "save" ? "Guardando el libro…" : busy === "delete" ? "Eliminando el libro…" : notice}</p>
             </div>
             {error && <p className="admin-error" role="alert">{error}</p>}
           </form>

@@ -20,9 +20,11 @@ En la cabecera, entra en **Admin** ([`/admin`](http://localhost:3000/admin)) e i
 
 Pulsa **Nuevo libro** o elige uno existente. Puedes cargar una portada JPG, PNG o WebP de hasta 5 MB. Al pulsar **Guardar libro**, la ficha y su portada se guardan en Supabase y aparecen en los demás navegadores al volver a la pestaña o recargar la web.
 
+Para quitar una ficha del catálogo compartido, selecciona el libro, pulsa **Eliminar libro** y confirma. El botón y el verde salvia claro de Fantasía requieren aplicar las [migraciones del catálogo](documentación/2026-12-16-catalogo-compartido.md#eliminar-libros-y-color-de-fantasía) en Supabase.
+
 ## Acceder como lector
 
-Desde el icono de perfil de la cabecera puedes crear una cuenta o iniciar sesión. Tras registrarte, confirma tu correo antes de entrar. La cuenta de lector no da acceso a editar el catálogo. Consulta la [guía de autenticación](documentación/2026-12-16-autenticacion.md) para probar el envío de confirmaciones.
+Desde el icono de perfil de la cabecera puedes crear una cuenta o iniciar sesión. Tras registrarte, confirma tu correo antes de entrar. Si olvidas tu contraseña, solicita un código desde **¿Olvidaste tu contraseña?**. La cuenta de lector no da acceso a editar el catálogo. Consulta la [guía de autenticación](documentación/2026-12-16-autenticacion.md) para configurar los correos de confirmación y recuperación.
 
 ## Comprobaciones
 

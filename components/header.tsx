@@ -36,6 +36,9 @@ export function Header({ isAdmin = false, isAccount = false }: { isAdmin?: boole
           {access === "admin" && <Link className="header-admin" href="/admin" aria-label="Admin" aria-current={isAdmin ? "page" : undefined} onClick={() => setPanel(null)}>
             <Icon name="edit" /> <span>Admin</span>
           </Link>}
+          {session === null && <Link className="header-login" href="/cuenta" onClick={() => setPanel(null)}>
+            Iniciar sesión
+          </Link>}
           <button ref={profileButton} className="icon-button profile-button" type="button" aria-label="Perfil"
             aria-expanded={panel === "profile"} aria-controls="profile-preview"
             onClick={() => setPanel(panel === "profile" ? null : "profile")}>

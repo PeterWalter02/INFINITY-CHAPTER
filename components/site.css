@@ -29,8 +29,9 @@
 .header-search { display: flex; align-items: center; justify-content: space-between; gap: 15px; min-height: 44px; padding: 0 13px 0 16px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 1px solid color-mix(in srgb, var(--forest) 23%, transparent); font-size: .79rem; font-weight: 750; }
 .header-search:hover, .header-actions .icon-button:hover, .header-actions button[aria-expanded=true] { background: var(--sage); }
 .header-search svg { width: 17px; height: 17px; flex: none; }
-.header-admin { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .35rem; padding-inline: 10px; border-radius: 999px; background: var(--forest); color: var(--on-dark); font-size: .79rem; font-weight: 800; }
-.header-admin:hover, .header-admin[aria-current] { background: var(--forest-light); }
+.header-admin, .header-login { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .35rem; padding-inline: 10px; border-radius: 999px; background: var(--forest); color: var(--on-dark); font-size: .79rem; font-weight: 800; }
+.header-admin:hover, .header-admin[aria-current], .header-login:hover { background: var(--forest-light); }
+.header-login { text-align: center; line-height: 1.15; }
 .header-admin svg { width: 16px; height: 16px; flex: none; }
 .header-actions .profile-button { border-color: color-mix(in srgb, var(--forest) 36%, transparent); }
 .profile-button:hover { border-color: var(--forest-light); }
@@ -90,15 +91,17 @@
 @media (max-width: 485px) {
   .header-admin { padding-inline: 8px; }
   .header-admin svg { display: none; }
+  .header-login { max-inline-size: 4rem; padding-inline: 6px; }
 }
 
-@media (max-width: 450px) {
+@media (max-width: 460px) {
   .brand-mark { display: none; }
   .header-search { display: none; }
   .primary-nav .mobile-search { display: block; }
 }
 
 @media (max-width: 370px) {
+  .header-inner { --gutter: 12px; }
   .header-actions { gap: 0; }
   .header-actions .icon-button { width: 40px; }
   .brand { font-size: 1.1rem; }

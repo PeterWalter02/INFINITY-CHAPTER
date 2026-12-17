@@ -2,13 +2,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CatalogBook } from "../data/catalog";
-import { listBooks, persistBook, supabase } from "../data/supabase-catalog";
+import { listBooks, persistBook, removeBook, supabase } from "../data/supabase-catalog";
 
 const CatalogContext = createContext<{
   books: readonly CatalogBook[];
   status: "loading" | "ready" | "unavailable";
   refresh: () => void;
   saveBook: (book: CatalogBook, coverFile: File | null) => Promise<CatalogBook>;
+  deleteBook: (id: string) => Promise<void>;
 } | null>(null);
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
@@ -48,7 +49,13 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     return saved;
   }
 
-  return <CatalogContext.Provider value={{ books, status: supabase ? status : "unavailable", refresh, saveBook }}>{children}</CatalogContext.Provider>;
+  async function deleteBook(id: string) {
+    await removeBook(id);
+    setBooks((current) => current.filter((book) => book.id !== id));
+    refresh();
+  }
+
+  return <CatalogContext.Provider value={{ books, status: supabase ? status : "unavailable", refresh, saveBook, deleteBook }}>{children}</CatalogContext.Provider>;
 }
 
 export function useCatalog() {

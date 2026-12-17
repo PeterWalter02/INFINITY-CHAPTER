@@ -43,11 +43,16 @@
   background: radial-gradient(ellipse at 68% 26%, var(--cover-color) 20%, var(--cover-shadow));
   box-shadow: 2px 6px 12px color-mix(in srgb, var(--ink) 19%, transparent);
 }
+.cover--sage { --cover-color: #d6e5ad; --cover-shadow: #9fb775; --cover-ink: #273b27; }
 .cover--coral { --cover-color: #a44c49; --cover-shadow: #6e2d38; --cover-ink: #ffe2b8; }
 .cover--ink { --cover-color: #47434b; --cover-shadow: #242938; --cover-ink: #f4d492; }
 .cover--violet { --cover-color: #544d80; --cover-shadow: #302748; --cover-ink: #ecdcfa; }
 .cover--ocean { --cover-color: #376571; --cover-shadow: #244652; --cover-ink: #f1e0a9; }
 .cover--amber { --cover-color: #a06d32; --cover-shadow: #553521; --cover-ink: #ffecad; }
+.cover--burgundy { --cover-color: #632543; --cover-shadow: #341329; --cover-ink: #f6d8e4; }
+.cover--gold { --cover-color: #e5ba54; --cover-shadow: #bd8f2f; --cover-ink: #302407; }
+.cover--sepia { --cover-color: #714e3b; --cover-shadow: #402a21; --cover-ink: #f9e3ca; }
+.cover--teal { --cover-color: #227168; --cover-shadow: #15453f; --cover-ink: #e5f5d8; }
 .book-cover::before, .book-cover::after { content: ""; pointer-events: none; position: absolute; inset: 0; }
 .book-cover::before { z-index: -1; background: radial-gradient(circle, currentColor .45px, transparent .8px) 0 0 / 4px 4px; opacity: .21; }
 .book-cover::after { background: linear-gradient(90deg, #0004, transparent 3%, #fff4 4%, #0004 5%, transparent 8%); }
