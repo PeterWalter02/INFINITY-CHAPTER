@@ -31,12 +31,44 @@ export function getGenre(genreId: GenreId) {
   return genres.find((genre) => genre.id === genreId)!;
 }
 
+export const readingStores = {
+  fnac: { name: "Fnac", domain: "fnac.es", format: "Papel", searchPath: "/SearchResult/ResultList.aspx" },
+  casa_del_libro: { name: "Casa del Libro", domain: "casadellibro.com", format: "Papel", searchPath: "/libros" },
+  amazon: { name: "Amazon", domain: "amazon.es", format: "Papel", searchPath: "/s" },
+  kindle: { name: "Kindle", domain: "amazon.es", format: "Digital", searchPath: "/s" },
+} as const;
+
+export type ReadingStore = keyof typeof readingStores;
+export type ReadingLinks = Partial<Record<ReadingStore, string>>;
+export const readingStoreKeys = Object.keys(readingStores) as ReadingStore[];
+
+export function httpsUrl(value: string) {
+  const text = value.trim();
+  if (text.length > 2048 || !/^https:\/\/[a-zA-Z\d][a-zA-Z\d.-]*\.[a-zA-Z]{2,}(?:[/?#][^\s\\]*)?$/.test(text)) return;
+  return URL.canParse(text) ? new URL(text) : undefined;
+}
+
+export function readingUrl(store: ReadingStore, value: string) {
+  const url = httpsUrl(value);
+  const { domain } = readingStores[store];
+  return url && (url.hostname === domain || url.hostname === `www.${domain}`) ? url : undefined;
+}
+
+export function bookHref(id: string) {
+  return `/libros/${id}`;
+}
+
+export const ratingFormat = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+
 export type CatalogBook = {
   id: string;
   title: string;
   author: string;
   genre: GenreId;
-  sampleRating?: number;
+  synopsis?: string;
+  rating?: number;
+  ratingSourceUrl?: string;
+  readingLinks?: ReadingLinks;
   tone: keyof typeof coverTones;
   featured?: boolean;
   coverImage?: string;

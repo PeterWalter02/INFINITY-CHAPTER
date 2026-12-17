@@ -8,12 +8,12 @@ import { Icon } from "./icon";
 
 const pendingSections = ["Novedades", "Comunidad", "Mi biblioteca"];
 
-export function Header({ isAdmin = false, isAccount = false }: { isAdmin?: boolean; isAccount?: boolean }) {
+export function Header({ isAdmin = false, onHomePage = !isAdmin }: { isAdmin?: boolean; onHomePage?: boolean }) {
   const { session, access } = useAuth();
   const [panel, setPanel] = useState<"menu" | "profile" | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const profileButton = useRef<HTMLButtonElement>(null);
-  const home = isAdmin || isAccount ? "/" : "";
+  const home = onHomePage ? "" : "/";
 
   return (
     <header className="site-header" id="inicio"

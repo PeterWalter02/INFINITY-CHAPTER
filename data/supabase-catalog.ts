@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import type { CatalogBook } from "./catalog";
+import { httpsUrl, readingStoreKeys, readingStores, readingUrl, type CatalogBook, type ReadingLinks } from "./catalog";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -7,7 +7,7 @@ const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.en
 export const supabase = url && publicKey ? createClient(url, publicKey) : null;
 
 const coverBucket = "book-covers";
-const bookColumns = "id,title,author,genre,tone,sample_rating,featured,cover_image,editorial_key";
+const bookColumns = "id,title,author,genre,tone,rating,featured,cover_image,editorial_key,synopsis,rating_source_url,reading_links";
 const pageSize = 100;
 
 export const coverExtensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
@@ -23,17 +23,23 @@ function client() {
 }
 
 type BookRow = Pick<CatalogBook, "id" | "title" | "author" | "genre" | "tone"> & {
-  sample_rating: number | null;
+  rating: number | null;
   featured: boolean;
   cover_image: string | null;
   editorial_key: string | null;
+  synopsis?: string | null;
+  rating_source_url?: string | null;
+  reading_links?: ReadingLinks;
 };
 
 function toBook(row: BookRow): CatalogBook {
-  const { sample_rating, cover_image, editorial_key, ...book } = row;
+  const { cover_image, editorial_key, rating, synopsis, rating_source_url, reading_links, ...book } = row;
   return {
     ...book,
-    sampleRating: sample_rating ?? undefined,
+    synopsis: synopsis ?? undefined,
+    rating: rating ?? undefined,
+    ratingSourceUrl: rating_source_url ?? undefined,
+    readingLinks: reading_links,
     editorialKey: editorial_key ?? undefined,
     coverPath: cover_image ?? undefined,
     coverImage: cover_image ? client().storage.from(coverBucket).getPublicUrl(cover_image).data.publicUrl : undefined,
@@ -51,10 +57,35 @@ export async function listBooks(signal: AbortSignal) {
   }
 }
 
+export async function findPublicBook(id: string) {
+  if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) return null;
+  const { data, error } = await client().from("books").select(bookColumns)
+    .eq("id", id).abortSignal(AbortSignal.timeout(6000)).maybeSingle();
+  if (error) throw error;
+  return data ? toBook(data) : null;
+}
+
 export async function persistBook(book: CatalogBook, coverFile: File | null) {
   const db = client();
   const { data: canEdit, error: permissionError } = await db.rpc("can_edit_catalog");
   if (permissionError || !canEdit) throw new Error("Tu cuenta no tiene permiso para editar el catálogo. Comprueba tu sesión.");
+
+  const synopsis = book.synopsis?.trim();
+  if (synopsis && synopsis.length > 2500) throw new Error("La sinopsis no puede superar los 2500 caracteres.");
+  if (book.rating !== undefined && (!Number.isFinite(book.rating) || book.rating < 1 || book.rating > 5)) {
+    throw new Error("Introduce una puntuación entre 1 y 5.");
+  }
+  const source = book.ratingSourceUrl?.trim();
+  if (source && (book.rating === undefined || !httpsUrl(source))) {
+    throw new Error("El enlace de la fuente debe ser HTTPS y acompañar a una puntuación.");
+  }
+  const links: ReadingLinks = {};
+  for (const key of readingStoreKeys) {
+    const value = book.readingLinks?.[key]?.trim();
+    if (!value) continue;
+    if (!readingUrl(key, value)) throw new Error(`Comprueba el enlace HTTPS de ${readingStores[key].name} y su dominio.`);
+    links[key] = value;
+  }
 
   const id = book.id || crypto.randomUUID();
   let coverPath = book.coverPath ?? null;
@@ -74,7 +105,10 @@ export async function persistBook(book: CatalogBook, coverFile: File | null) {
     genre: book.genre,
     tone: book.tone,
     featured: !!book.featured,
-    sample_rating: book.sampleRating ?? null,
+    synopsis: synopsis || null,
+    rating: book.rating ?? null,
+    rating_source_url: source || null,
+    reading_links: links,
     cover_image: coverPath,
   };
   const table = db.from("books");

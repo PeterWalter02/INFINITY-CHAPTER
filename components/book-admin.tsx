@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { coverTones, genres, getGenre, type CatalogBook, type GenreId } from "../data/catalog";
+import Link from "next/link";
+import { bookHref, coverTones, genres, getGenre, readingStoreKeys, readingStores, type CatalogBook, type GenreId } from "../data/catalog";
 import { coverExtension, coverExtensions, maxCoverSize } from "../data/supabase-catalog";
 import { BookCover } from "./book-cover";
 import { useCatalog } from "./catalog-provider";
@@ -45,7 +46,7 @@ export function BookAdmin() {
 
   function openEditor(book: CatalogBook) {
     setDraft(book);
-    setRating(book.sampleRating?.toString() ?? "");
+    setRating(book.rating?.toString() ?? "");
     setCoverFile(null);
     setError("");
     setNotice("");
@@ -81,8 +82,9 @@ export function BookAdmin() {
 
     setBusy("save");
     try {
-      const book = await saveBook({ ...draft, title, author, sampleRating: rating === "" ? undefined : Number(rating) }, coverFile);
+      const book = await saveBook({ ...draft, title, author, rating: rating === "" ? undefined : Number(rating) }, coverFile);
       setDraft(book);
+      setRating(book.rating?.toString() ?? "");
       setCoverFile(null);
       if (genreFilter) setGenreFilter(book.genre);
       setNotice(`«${book.title}» se ha guardado en el catálogo compartido.`);
@@ -178,10 +180,18 @@ export function BookAdmin() {
                     {!draft.id && <p className="admin-help" id="admin-tone-help">Se propone según el género. Puedes cambiarlo.</p>}
                   </div>
                 </div>
-                <label>
-                  Puntuación de ejemplo (opcional)
-                  <input type="number" min="0" max="5" step="0.1" value={rating} placeholder="De 0 a 5" onChange={(event) => setRating(event.target.value)} />
+                <label>Sinopsis <textarea rows={5} maxLength={2500} value={draft.synopsis ?? ""} onChange={(event) => setDraft({ ...draft, synopsis: event.target.value })} /></label>
+                <label>Puntuación (opcional)
+                  <input type="number" min="1" max="5" step="0.01" value={rating} placeholder="De 1 a 5" onChange={(event) => {
+                    setRating(event.target.value);
+                    if (!event.target.value) setDraft((current) => ({ ...current, ratingSourceUrl: undefined }));
+                  }} />
                 </label>
+                <label>Enlace a la fuente (opcional)
+                  <input type="url" maxLength={2048} value={draft.ratingSourceUrl ?? ""} placeholder="https://…" disabled={!rating}
+                    aria-describedby="admin-rating-help" onChange={(event) => setDraft({ ...draft, ratingSourceUrl: event.target.value })} />
+                </label>
+                <p className="admin-help" id="admin-rating-help">Cita la página donde aparece la nota. Sin enlace se mostrará como valoración editorial.</p>
                 <label className="admin-checkbox">
                   <input type="checkbox" checked={!!draft.featured} onChange={(event) => setDraft({ ...draft, featured: event.target.checked })} />
                   Mostrar en libros destacados
@@ -212,8 +222,24 @@ export function BookAdmin() {
                 <p>{getGenre(draft.genre).name} · {coverTones[draft.tone]}</p>
               </figure>
             </div>
+            <fieldset className="admin-fields admin-reading" disabled={busy !== null} aria-describedby="admin-reading-help">
+              <legend>Dónde leer</legend>
+              <p className="admin-help" id="admin-reading-help">Pega enlaces HTTPS a una edición o al buscador de cada tienda. Deja en blanco las opciones que no quieras mostrar.</p>
+              <div className="admin-field-row">
+                {readingStoreKeys.map((key) => {
+                  const store = readingStores[key];
+                  return (
+                    <label key={key}>{store.name} ({store.format.toLowerCase()})
+                      <input type="url" value={draft.readingLinks?.[key] ?? ""} maxLength={2048} placeholder={`https://www.${store.domain}/…`}
+                        onChange={(event) => setDraft({ ...draft, readingLinks: { ...draft.readingLinks, [key]: event.target.value } })} />
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
             <div className="admin-submit">
               <button className="primary-button" type="submit" disabled={busy !== null}><Icon name="check" /> Guardar libro</button>
+              {selectedBook && <Link className="text-action" href={bookHref(selectedBook.id)}><Icon name="book" /> Ver ficha pública</Link>}
               {selectedBook && (
                 <button className="primary-button admin-delete" type="button" disabled={busy !== null} onClick={removeBook}>
                   <Icon name="trash" /> Eliminar libro

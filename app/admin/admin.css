@@ -13,7 +13,8 @@
 .admin-fields { display: grid; min-width: 0; gap: 14px; }
 .admin-field { display: grid; min-width: 0; gap: 5px; }
 .admin-fields label { display: grid; min-width: 0; gap: 5px; font-size: .85rem; font-weight: 800; }
-.admin-fields input:not([type="checkbox"]), .admin-fields select { width: 100%; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink); font-size: .9rem; font-weight: 600; }
+.admin-fields input:not([type="checkbox"]), .admin-fields select, .admin-fields textarea { width: 100%; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink); font-size: .9rem; font-weight: 600; }
+.admin-fields textarea { resize: vertical; }
 .admin-fields input[type="file"] { padding: 5px; font-size: .82rem; }
 .admin-fields input::file-selector-button { margin-inline-end: 7px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
 .admin-fields .admin-checkbox { display: flex; align-items: center; gap: 8px; min-height: 38px; }
@@ -21,7 +22,10 @@
 .admin-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .admin-help { margin-block-start: 5px; color: var(--muted); font-size: .77rem; }
 .admin-fields .primary-button { justify-self: start; }
-.admin-panel :is(button, input, select):disabled { opacity: .63; cursor: default; }
+.admin-panel :is(button, input, select, textarea):disabled { opacity: .63; cursor: default; }
+.admin-reading { margin-block-start: 23px; padding: 10px 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.admin-reading legend { padding-inline: 5px; font: 500 1.3rem/1.1 var(--font-editorial); }
+.admin-reading .admin-help { margin: 0; }
 
 .admin-preview { display: grid; justify-items: center; gap: 11px; padding: 14px 10px; border: 1px dashed var(--line); border-radius: var(--radius-md); background: var(--paper); text-align: center; }
 .admin-preview .book-cover { width: min(100%, 170px); }

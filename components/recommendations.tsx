@@ -1,6 +1,8 @@
 "use client";
 
 import { recommendations } from "../data/home-editorial";
+import Link from "next/link";
+import { bookHref } from "../data/catalog";
 import { BookCover } from "./book-cover";
 import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
@@ -29,7 +31,7 @@ export function Recommendations() {
                   <p className="eyebrow recommendation-label">{item.number} <span /> {item.label}</p>
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
-                  <p className="recommendation-book"><Icon name="book" /> <cite>{book.title}</cite></p>
+                   <Link className="recommendation-book" href={bookHref(book.id)}><Icon name="book" /> <cite>{book.title}</cite></Link>
                 </div>
                 <div className="recommendation-cover"><BookCover book={book} /></div>
               </article>

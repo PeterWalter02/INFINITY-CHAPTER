@@ -18,10 +18,26 @@ declare
 begin
   if not public.can_edit_catalog() then raise exception 'An editor was denied'; end if;
   insert into storage.objects (bucket_id, name) values ('book-covers', cover);
-  insert into public.books (id, title, author, genre, tone, cover_image)
-    values (book_id, 'Libro de prueba', 'Autoría de prueba', 'fantasia', 'sage', cover);
-  update public.books set featured = true where id = book_id;
+  insert into public.books (id, title, author, genre, tone, cover_image, synopsis, rating, reading_links)
+    values (book_id, 'Libro de prueba', 'Autoría de prueba', 'fantasia', 'sage', cover, 'Sinopsis de prueba.', 4.25,
+      '{"kindle":"https://www.amazon.es/s?i=digital-text&k=libro"}');
+  update public.books set featured = true, rating_source_url = 'https://www.goodreads.com/book/show/5907' where id = book_id;
   if not found then raise exception 'An editor could not update a book'; end if;
+  begin
+    update public.books set rating = 5.01 where id = book_id;
+    raise exception 'A rating above 5 was accepted';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.books set rating_source_url = 'javascript:alert(1)' where id = book_id;
+    raise exception 'A non-HTTPS rating source was accepted';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.books set reading_links = '{"fnac":"https://www.fnac.es.example.test/book"}' where id = book_id;
+    raise exception 'A reading link with a mismatched storefront was accepted';
+  exception when check_violation then null;
+  end;
 end;
 $$;
 
@@ -30,7 +46,7 @@ set local request.jwt.claim.sub = 'a0000000-0000-4000-8000-000000000002';
 do $$
 begin
   if public.can_edit_catalog() then raise exception 'A non-editor was authorized'; end if;
-  update public.books set title = 'Cambio no autorizado' where id = 'b0000000-0000-4000-8000-000000000001';
+  update public.books set synopsis = 'Cambio no autorizado', rating = 1, reading_links = '{}' where id = 'b0000000-0000-4000-8000-000000000001';
   if found then raise exception 'A non-editor could update a book'; end if;
   delete from public.books where id = 'b0000000-0000-4000-8000-000000000001';
   if found then raise exception 'A non-editor could delete a book'; end if;
@@ -53,8 +69,10 @@ reset request.jwt.claim.sub;
 
 do $$
 begin
-  if not exists (select 1 from public.books where id = 'b0000000-0000-4000-8000-000000000001' and featured) then
-    raise exception 'A saved book was not visible to anonymous readers';
+  if not exists (select 1 from public.books where id = 'b0000000-0000-4000-8000-000000000001' and featured
+    and synopsis = 'Sinopsis de prueba.' and rating = 4.25 and rating_source_url = 'https://www.goodreads.com/book/show/5907'
+    and reading_links ? 'kindle') then
+    raise exception 'The saved public book details were not visible to anonymous readers';
   end if;
   begin
     insert into public.books (title, author, genre) values ('Anónimo', 'Prueba', 'fantasia');

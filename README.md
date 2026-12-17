@@ -20,6 +20,8 @@ En la cabecera, entra en **Admin** ([`/admin`](http://localhost:3000/admin)) e i
 
 Pulsa **Nuevo libro** o elige uno existente. Puedes cargar una portada JPG, PNG o WebP de hasta 5 MB. Al pulsar **Guardar libro**, la ficha y su portada se guardan en Supabase y aparecen en los demás navegadores al volver a la pestaña o recargar la web.
 
+Desde **Admin** también puedes editar sinopsis, puntuación, fuente y enlaces de **Dónde leer**. Para habilitar las fichas públicas, aplica primero la [migración de fichas](documentación/2026-12-17-fichas-publicas.md).
+
 Para quitar una ficha del catálogo compartido, selecciona el libro, pulsa **Eliminar libro** y confirma. El botón y el verde salvia claro de Fantasía requieren aplicar las [migraciones del catálogo](documentación/2026-12-16-catalogo-compartido.md#eliminar-libros-y-color-de-fantasía) en Supabase.
 
 ## Acceder como lector
@@ -54,3 +56,4 @@ Consulta [AGENTS.md](AGENTS.md) antes de hacer cambios. Trabaja en una rama inde
 - [Rediseño editorial y créditos de las fotografías](documentación/2026-12-14-rediseno-editorial.md)
 - [Administración local del catálogo (etapa anterior)](documentación/2026-12-15-admin-local.md)
 - [Catálogo compartido con Supabase](documentación/2026-12-16-catalogo-compartido.md)
+- [Fichas públicas y enlaces de lectura](documentación/2026-12-17-fichas-publicas.md)
