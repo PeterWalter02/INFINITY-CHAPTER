@@ -49,7 +49,7 @@ export default async function BookPage({ params }: Props) {
     <>
       <Link href="/#destacados" className="text-action book-detail-back"><Icon name="left" /> Volver al catálogo</Link>
       <article className="book-detail-grid">
-        <div className={`book-detail-cover tone--${genre.tone}`}><BookCover book={book} /></div>
+        <div className="book-detail-cover"><BookCover book={book} /></div>
         <div className="book-detail-copy">
           <p className={`book-detail-genre tone--${genre.tone}`}><Icon name={genre.icon} /> {genre.name}</p>
           <h1 className="section-title">{book.title}</h1>
