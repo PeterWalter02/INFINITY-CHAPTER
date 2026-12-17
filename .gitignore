@@ -3,6 +3,7 @@
 /out/
 /coverage/
 /.vercel/
+/supabase/.temp/
 /.env*
 !.env.example
 *.tsbuildinfo

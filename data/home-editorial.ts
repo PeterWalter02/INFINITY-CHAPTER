@@ -36,19 +36,19 @@ export const slides = [
 
 export const recommendations = [
   {
-    bookId: "orbita",
+    bookId: "dune",
     number: "01",
     label: "PARA CAMBIAR DE MUNDO",
-    title: "Un viaje fuera de órbita",
-    description: "Una señal cruza el vacío. Solo alguien que aún escribe en papel puede descifrarla.",
+    title: "Un planeta de arena",
+    description: "En Arrakis, la lucha por controlar una especia altera el destino de Paul Atreides y de su familia.",
     tone: "lilac",
   },
   {
-    bookId: "mareas",
+    bookId: "la-casa-de-bernarda-alba",
     number: "02",
-    label: "PARA LEER SIN PRISA",
-    title: "Volver cuando baja la marea",
-    description: "Una casa frente al mar guarda la versión de una familia que nunca se atrevió a contar su historia.",
+    label: "PARA LEER TEATRO",
+    title: "El peso del silencio",
+    description: "Bernarda impone un luto de ocho años a sus hijas. Dentro de la casa, el deseo de libertad choca con su autoridad.",
     tone: "sage",
   },
 ] as const;

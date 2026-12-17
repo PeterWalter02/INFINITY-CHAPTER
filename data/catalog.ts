@@ -1,42 +1,59 @@
 export const genres = [
-  { id: "fantasia", name: "Fantasía", icon: "sparkles", tone: "sage" },
-  { id: "romance", name: "Romance", icon: "heart", tone: "rose" },
-  { id: "misterio", name: "Misterio", icon: "key", tone: "sand" },
-  { id: "ciencia-ficcion", name: "Ciencia ficción", icon: "orbit", tone: "lilac" },
-  { id: "drama", name: "Drama", icon: "waves", tone: "blue" },
-  { id: "thriller", name: "Thriller", icon: "bolt", tone: "sand" },
-  { id: "terror", name: "Terror", icon: "moon", tone: "lilac" },
-  { id: "juvenil", name: "Juvenil", icon: "sun", tone: "rose" },
-  { id: "historica", name: "Novela histórica", icon: "arch", tone: "blue" },
-  { id: "no-ficcion", name: "No ficción", icon: "leaf", tone: "sage" },
+  { id: "fantasia", name: "Fantasía", icon: "sparkles", tone: "sage", defaultCoverTone: "sage" },
+  { id: "romance", name: "Romance", icon: "heart", tone: "rose", defaultCoverTone: "coral" },
+  { id: "misterio", name: "Misterio", icon: "key", tone: "slate", defaultCoverTone: "ink" },
+  { id: "ciencia-ficcion", name: "Ciencia ficción", icon: "orbit", tone: "lilac", defaultCoverTone: "violet" },
+  { id: "drama", name: "Drama", icon: "waves", tone: "blue", defaultCoverTone: "ocean" },
+  { id: "thriller", name: "Thriller", icon: "bolt", tone: "sand", defaultCoverTone: "amber" },
+  { id: "terror", name: "Terror", icon: "moon", tone: "wine", defaultCoverTone: "burgundy" },
+  { id: "juvenil", name: "Juvenil", icon: "sun", tone: "sunshine", defaultCoverTone: "gold" },
+  { id: "historica", name: "Novela histórica", icon: "arch", tone: "clay", defaultCoverTone: "sepia" },
+  { id: "no-ficcion", name: "No ficción", icon: "leaf", tone: "mint", defaultCoverTone: "teal" },
 ] as const;
 
 export type GenreId = (typeof genres)[number]["id"];
+
+export const coverTones = {
+  sage: "Verde salvia claro",
+  forest: "Verde bosque",
+  coral: "Coral",
+  ink: "Tinta",
+  violet: "Violeta",
+  ocean: "Azul océano",
+  amber: "Ámbar",
+  burgundy: "Granate",
+  gold: "Dorado",
+  sepia: "Sepia",
+  teal: "Verde petróleo",
+};
 
 export function getGenre(genreId: GenreId) {
   return genres.find((genre) => genre.id === genreId)!;
 }
 
-export type DemoBook = {
+export type CatalogBook = {
   id: string;
   title: string;
   author: string;
   genre: GenreId;
-  sampleRating: number;
-  tone: "forest" | "coral" | "ink" | "violet" | "ocean" | "amber";
+  sampleRating?: number;
+  tone: keyof typeof coverTones;
   featured?: boolean;
+  coverImage?: string;
+  coverPath?: string;
+  editorialKey?: string;
 };
 
-// Los títulos, las autorías, las portadas y las puntuaciones son ficticios.
-export const books: readonly DemoBook[] = [
-  { id: "atlas", title: "El atlas de las sombras", author: "Vera Montealba", genre: "fantasia", sampleRating: 4.8, tone: "forest", featured: true },
-  { id: "verano", title: "Donde acaba el verano", author: "Inés Valverde", genre: "romance", sampleRating: 4.5, tone: "coral", featured: true },
-  { id: "niebla", title: "El archivo de la niebla", author: "Bruno Ladera", genre: "misterio", sampleRating: 4.7, tone: "ink", featured: true },
-  { id: "orbita", title: "Órbita de papel", author: "Alma Sidera", genre: "ciencia-ficcion", sampleRating: 4.6, tone: "violet", featured: true },
-  { id: "mareas", title: "La casa de las mareas", author: "Lúa Ribera", genre: "drama", sampleRating: 4.9, tone: "ocean", featured: true },
-  { id: "senal", title: "La última señal", author: "Elías Ladera", genre: "thriller", sampleRating: 4.4, tone: "amber" },
-  { id: "habitacion", title: "La habitación sin alba", author: "Nora Almagro", genre: "terror", sampleRating: 4.2, tone: "violet" },
-  { id: "mapa", title: "El mapa de los casi", author: "Gael Abril", genre: "juvenil", sampleRating: 4.3, tone: "coral" },
-  { id: "reloj", title: "El reloj de la ciudad sumergida", author: "Mara Roldán", genre: "historica", sampleRating: 4.6, tone: "ocean" },
-  { id: "bosque", title: "Una gramática del bosque", author: "Olivia Fresno", genre: "no-ficcion", sampleRating: 4.7, tone: "forest" },
+// Obras publicadas con portadas ilustradas propias y sin puntuaciones iniciales.
+export const initialBooks: readonly CatalogBook[] = [
+  { id: "el-hobbit", title: "El hobbit", author: "J. R. R. Tolkien", genre: "fantasia", tone: "sage", featured: true },
+  { id: "orgullo-y-prejuicio", title: "Orgullo y prejuicio", author: "Jane Austen", genre: "romance", tone: "coral", featured: true },
+  { id: "el-sabueso-de-los-baskerville", title: "El sabueso de los Baskerville", author: "Arthur Conan Doyle", genre: "misterio", tone: "ink", featured: true },
+  { id: "dune", title: "Dune", author: "Frank Herbert", genre: "ciencia-ficcion", tone: "violet", featured: true },
+  { id: "la-casa-de-bernarda-alba", title: "La casa de Bernarda Alba", author: "Federico García Lorca", genre: "drama", tone: "ocean", featured: true },
+  { id: "la-chica-del-tren", title: "La chica del tren", author: "Paula Hawkins", genre: "thriller", tone: "amber" },
+  { id: "dracula", title: "Drácula", author: "Bram Stoker", genre: "terror", tone: "burgundy" },
+  { id: "los-juegos-del-hambre", title: "Los juegos del hambre", author: "Suzanne Collins", genre: "juvenil", tone: "gold" },
+  { id: "los-pilares-de-la-tierra", title: "Los pilares de la Tierra", author: "Ken Follett", genre: "historica", tone: "sepia" },
+  { id: "el-infinito-en-un-junco", title: "El infinito en un junco", author: "Irene Vallejo", genre: "no-ficcion", tone: "teal" },
 ];

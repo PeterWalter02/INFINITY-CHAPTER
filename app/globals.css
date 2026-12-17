@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "../components/site.css";
 @import "../components/catalog.css";
+@import "../components/account.css";
 
 @theme inline {
   --color-paper: var(--paper);
@@ -81,6 +82,11 @@ button { cursor: pointer; }
 .tone--sand { --tone: var(--sand); --tone-ink: var(--sand-ink); }
 .tone--lilac { --tone: var(--lilac); --tone-ink: var(--lilac-ink); }
 .tone--blue { --tone: var(--blue); --tone-ink: var(--blue-ink); }
+.tone--slate { --tone: #c9cdd5; --tone-ink: #414553; }
+.tone--wine { --tone: #dfbfcd; --tone-ink: #602b48; }
+.tone--sunshine { --tone: #f2de91; --tone-ink: #5d4918; }
+.tone--clay { --tone: #dabca5; --tone-ink: #573726; }
+.tone--mint { --tone: #bfe0d3; --tone-ink: #225447; }
 
 .icon-button { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; border: 1px solid transparent; border-radius: 50%; transition: background-color var(--ease), border-color var(--ease); }
 .icon-button svg { width: 19px; height: 19px; }

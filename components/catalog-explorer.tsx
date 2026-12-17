@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { books, genres, getGenre, type GenreId } from "../data/catalog";
+import { genres, getGenre, type GenreId } from "../data/catalog";
 import { BookCard } from "./book-card";
+import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
 
 function normalize(value: string) {
@@ -10,6 +11,7 @@ function normalize(value: string) {
 }
 
 export function CatalogExplorer() {
+  const { books, status, refresh } = useCatalog();
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState<GenreId | null>(null);
   const [allBooks, setAllBooks] = useState(false);
@@ -53,7 +55,7 @@ export function CatalogExplorer() {
                 placeholder="Título o autoría…" autoComplete="off" />
               <button type="submit" className="search-submit">Buscar <Icon name="arrow" /></button>
             </div>
-            {terms.length > 0 && <p className="search-feedback">{resultLabel} en el catálogo de prueba. <a href="#destacados">Ir a resultados</a></p>}
+            {terms.length > 0 && status === "ready" && <p className="search-feedback">{resultLabel} en el catálogo. <a href="#destacados">Ir a resultados</a></p>}
           </form>
         </div>
       </section>
@@ -78,7 +80,7 @@ export function CatalogExplorer() {
             </li>
           ))}
         </ul>
-        {genre && <p className="genre-feedback">Filtro: <strong>{getGenre(genre).name}</strong> · <a href="#destacados">Ver {resultLabel}</a></p>}
+        {genre && <p className="genre-feedback">Filtro: <strong>{getGenre(genre).name}</strong>{status === "ready" && <> · <a href="#destacados">Ver {resultLabel}</a></>}</p>}
       </section>
 
       <section id="destacados" className="shell content-section featured-section" aria-labelledby="book-heading">
@@ -86,9 +88,8 @@ export function CatalogExplorer() {
           <div>
             <p className="eyebrow section-kicker"><Icon name="book" /> LA ESTANTERÍA</p>
             <h2 id="book-heading" ref={heading} className="section-title" tabIndex={-1}>
-              {filtering ? "Resultados de exploración" : allBooks ? "Catálogo de prueba" : "Libros destacados"}
+              {filtering ? "Resultados de exploración" : allBooks ? "Catálogo" : "Libros destacados"}
             </h2>
-            <p className="collection-note">Libros, portadas y puntuaciones de demostración.</p>
           </div>
           {filtering ? (
             <button className="text-action" type="button" onClick={clearFilters}>Limpiar filtros <Icon name="close" /></button>
@@ -98,16 +99,21 @@ export function CatalogExplorer() {
             </button>
           )}
         </div>
-        <p className="sr-only" role="status">{filtering || allBooks ? `${resultLabel}${genre ? ` en ${getGenre(genre).name}` : ""}.` : "Mostrando los libros destacados."}</p>
-        {visibleBooks.length > 0 ? (
-          <ul className="book-grid">{visibleBooks.map((book) => <li key={book.id}><BookCard book={book} /></li>)}</ul>
-        ) : (
+        {status === "loading" && <p role="status">Cargando el catálogo…</p>}
+        {status === "unavailable" && <div className="empty-results">
+          <p role="alert">No se pudo cargar el catálogo.</p>
+          <button className="text-action" type="button" onClick={refresh}>Reintentar</button>
+        </div>}
+        {status === "ready" && <>
+          <p className="sr-only" role="status">{filtering || allBooks ? `${resultLabel}${genre ? ` en ${getGenre(genre).name}` : ""}.` : "Mostrando los libros destacados."}</p>
+          {visibleBooks.length > 0 ? <ul className="book-grid">{visibleBooks.map((book) => <li key={book.id}><BookCard book={book} /></li>)}</ul> : (
           <div className="empty-results">
             <Icon name="search" />
-            <h3>No encontramos libros con esos filtros</h3>
-            <p>Prueba con otro título, otra autoría o desactiva el filtro de género.</p>
+            <h3>{filtering ? "No encontramos libros con esos filtros" : allBooks ? "Todavía no hay libros en el catálogo" : "Todavía no hay libros destacados"}</h3>
+            {filtering && <p>Prueba con otro título, otra autoría o desactiva el filtro de género.</p>}
           </div>
-        )}
+          )}
+        </>}
       </section>
     </>
   );

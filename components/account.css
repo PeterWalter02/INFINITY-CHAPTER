@@ -1,0 +1,13 @@
+.account-main { padding-block: clamp(24px, 6vw, 72px); }
+.account-panel { max-width: 29rem; margin-inline: auto; padding: clamp(16px, 4vw, 34px); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface) url("/lecturas/papel.svg"); }
+.account-panel > .section-title { margin-block-end: 18px; }
+.account-form fieldset { display: grid; min-width: 0; gap: 12px; }
+.account-form label { display: grid; gap: 4px; font-size: .85rem; font-weight: 800; }
+.account-form input { width: 100%; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink); font-size: 1rem; }
+.account-form .primary-button { justify-self: start; }
+.account-form :disabled { opacity: .63; cursor: default; }
+.account-help, .account-details { color: var(--muted); font-size: .86rem; overflow-wrap: anywhere; }
+.account-details { display: grid; justify-items: start; gap: 8px; }
+.account-details .text-action { white-space: normal; }
+.account-message { margin-block: 10px; padding: 10px; border-radius: var(--radius-sm); background: var(--sage); font-size: .86rem; }
+.account-error { background: var(--rose); color: var(--rose-ink); }

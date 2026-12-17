@@ -1,0 +1,230 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { coverTones, genres, getGenre, type CatalogBook, type GenreId } from "../data/catalog";
+import { coverExtension, coverExtensions, maxCoverSize } from "../data/supabase-catalog";
+import { BookCover } from "./book-cover";
+import { useCatalog } from "./catalog-provider";
+import { Icon } from "./icon";
+
+async function readCover(file: File): Promise<string> {
+  if (!coverExtension(file.type)) throw new Error("Elige una imagen JPG, PNG o WebP.");
+  if (file.size > maxCoverSize) throw new Error("La imagen no puede superar los 5 MB.");
+
+  try {
+    const bitmap = await createImageBitmap(file);
+    bitmap.close();
+  } catch {
+    throw new Error("No se pudo abrir la imagen. Prueba con otro archivo.");
+  }
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error("No se pudo leer el archivo de portada."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function newBook(genreId: GenreId | ""): CatalogBook {
+  const genre = getGenre(genreId || genres[0].id);
+  return { id: "", title: "", author: "", genre: genre.id, tone: genre.defaultCoverTone };
+}
+
+export function BookAdmin() {
+  const { books, status, refresh, saveBook, deleteBook } = useCatalog();
+  const [genreFilter, setGenreFilter] = useState<GenreId | "">("");
+  const [draft, setDraft] = useState(() => newBook(""));
+  const [rating, setRating] = useState("");
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState<"image" | "save" | "delete" | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const listedBooks = books.filter((book) => !genreFilter || book.genre === genreFilter);
+  const selectedBook = books.find((book) => book.id === draft.id);
+
+  function openEditor(book: CatalogBook) {
+    setDraft(book);
+    setRating(book.sampleRating?.toString() ?? "");
+    setCoverFile(null);
+    setError("");
+    setNotice("");
+  }
+
+  async function loadCover(file: File) {
+    setError("");
+    setNotice("");
+    setBusy("image");
+    try {
+      const coverImage = await readCover(file);
+      setDraft((current) => ({ ...current, coverImage }));
+      setCoverFile(file);
+      setNotice("Imagen lista para previsualizar. Guarda el libro para aplicar el cambio.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo leer el archivo de portada.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setError("");
+    setNotice("");
+    const title = draft.title.trim();
+    const author = draft.author.trim();
+    if (!title || !author) {
+      setError("Completa el título y la autoría del libro.");
+      return;
+    }
+
+    setBusy("save");
+    try {
+      const book = await saveBook({ ...draft, title, author, sampleRating: rating === "" ? undefined : Number(rating) }, coverFile);
+      setDraft(book);
+      setCoverFile(null);
+      if (genreFilter) setGenreFilter(book.genre);
+      setNotice(`«${book.title}» se ha guardado en el catálogo compartido.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo guardar el libro.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function removeBook() {
+    if (busy || !selectedBook) return;
+    const { id, title } = selectedBook;
+    if (!window.confirm(`¿Eliminar «${title}» del catálogo compartido? Esta acción no se puede deshacer.`)) return;
+
+    setError("");
+    setNotice("");
+    setBusy("delete");
+    try {
+      await deleteBook(id);
+      openEditor(newBook(genreFilter));
+      setNotice(`«${title}» se ha eliminado del catálogo compartido.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo eliminar el libro.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <>
+      {status === "loading" && <p role="status">Cargando el catálogo compartido…</p>}
+      {status === "unavailable" && <div className="admin-error">
+        <p role="alert">No se pudo abrir el catálogo compartido.</p>
+        <button className="text-action" type="button" onClick={refresh}>Reintentar</button>
+      </div>}
+      {status === "ready" && (
+        <div className="admin-workspace">
+          <section className="admin-panel" aria-labelledby="admin-library">
+            <h2 id="admin-library">La estantería</h2>
+            <fieldset className="admin-fields" disabled={busy !== null}>
+              <div className="admin-field">
+                <label htmlFor="admin-genre-filter">Filtrar por género</label>
+                <select id="admin-genre-filter" value={genreFilter} onChange={(event) => {
+                  const genre = event.target.value as GenreId | "";
+                  setGenreFilter(genre);
+                  openEditor(newBook(genre));
+                }}>
+                  <option value="">Todos los géneros</option>
+                  {genres.map((genre) => <option key={genre.id} value={genre.id}>{genre.name}</option>)}
+                </select>
+              </div>
+              <div className="admin-field">
+                <label htmlFor="admin-book-selector">Libro para editar</label>
+                <select id="admin-book-selector" value={draft.id} onChange={(event) => {
+                  openEditor(books.find((book) => book.id === event.target.value) ?? newBook(genreFilter));
+                }} disabled={listedBooks.length === 0}>
+                  <option value="">{listedBooks.length ? "Elige un libro" : "No hay libros en este género"}</option>
+                  {listedBooks.map((book) => <option key={book.id} value={book.id}>{book.title} — {book.author}</option>)}
+                </select>
+              </div>
+              <button className="primary-button" type="button" onClick={() => openEditor(newBook(genreFilter))}>
+                <Icon name="plus" /> Nuevo libro
+              </button>
+            </fieldset>
+          </section>
+
+          <form className="admin-panel" aria-labelledby="admin-editor" onSubmit={submit}>
+            <h2 id="admin-editor">{draft.id ? "Editar libro" : "Nuevo libro"}</h2>
+            <div className="admin-editor-grid">
+              <fieldset className="admin-fields" disabled={busy !== null}>
+                <label>Título<input value={draft.title} maxLength={140} required onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></label>
+                <label>Autoría<input value={draft.author} maxLength={100} required onChange={(event) => setDraft({ ...draft, author: event.target.value })} /></label>
+                <div className="admin-field-row">
+                  <div className="admin-field">
+                    <label htmlFor="admin-book-genre">Género</label>
+                    <select id="admin-book-genre" value={draft.genre} onChange={(event) => {
+                      const genre = getGenre(event.target.value as GenreId);
+                      setDraft((current) => ({
+                        ...current,
+                        genre: genre.id,
+                        tone: current.id ? current.tone : genre.defaultCoverTone,
+                      }));
+                    }}>
+                      {genres.map((genre) => <option key={genre.id} value={genre.id}>{genre.name}</option>)}
+                    </select>
+                  </div>
+                  <div className="admin-field">
+                    <label htmlFor="admin-book-tone">Color de la base</label>
+                    <select id="admin-book-tone" value={draft.tone} aria-describedby={draft.id ? undefined : "admin-tone-help"} onChange={(event) => setDraft({ ...draft, tone: event.target.value as CatalogBook["tone"] })}>
+                      {Object.entries(coverTones).map(([tone, name]) => <option key={tone} value={tone}>{name}</option>)}
+                    </select>
+                    {!draft.id && <p className="admin-help" id="admin-tone-help">Se propone según el género. Puedes cambiarlo.</p>}
+                  </div>
+                </div>
+                <label>
+                  Puntuación de ejemplo (opcional)
+                  <input type="number" min="0" max="5" step="0.1" value={rating} placeholder="De 0 a 5" onChange={(event) => setRating(event.target.value)} />
+                </label>
+                <label className="admin-checkbox">
+                  <input type="checkbox" checked={!!draft.featured} onChange={(event) => setDraft({ ...draft, featured: event.target.checked })} />
+                  Mostrar en libros destacados
+                </label>
+                <div>
+                  <label>
+                    {draft.coverImage ? "Cambiar imagen de portada" : "Añadir imagen de portada"}
+                    <input type="file" accept={Object.keys(coverExtensions).join(",")} aria-describedby="admin-image-help" onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) void loadCover(file);
+                    }} />
+                  </label>
+                  <p className="admin-help" id="admin-image-help">JPG, PNG o WebP, hasta 5 MB. Se muestra completa dentro de la base.</p>
+                  {draft.coverImage && (
+                    <button className="text-action" type="button" onClick={() => {
+                      setDraft({ ...draft, coverImage: undefined, coverPath: undefined });
+                      setCoverFile(null);
+                      setError("");
+                      setNotice("Se mostrará la portada ilustrada al guardar.");
+                    }}><Icon name="close" /> Quitar imagen</button>
+                  )}
+                </div>
+              </fieldset>
+              <figure className="admin-preview">
+                <figcaption className="eyebrow">Vista previa de portada</figcaption>
+                <BookCover book={{ ...draft, title: draft.title.trim() || "Título del libro", author: draft.author.trim() || "Autoría" }} />
+                <p>{getGenre(draft.genre).name} · {coverTones[draft.tone]}</p>
+              </figure>
+            </div>
+            <div className="admin-submit">
+              <button className="primary-button" type="submit" disabled={busy !== null}><Icon name="check" /> Guardar libro</button>
+              {selectedBook && (
+                <button className="primary-button admin-delete" type="button" disabled={busy !== null} onClick={removeBook}>
+                  <Icon name="trash" /> Eliminar libro
+                </button>
+              )}
+              <p role="status">{busy === "image" ? "Preparando la imagen…" : busy === "save" ? "Guardando el libro…" : busy === "delete" ? "Eliminando el libro…" : notice}</p>
+            </div>
+            {error && <p className="admin-error" role="alert">{error}</p>}
+          </form>
+        </div>
+      )}
+    </>
+  );
+}
