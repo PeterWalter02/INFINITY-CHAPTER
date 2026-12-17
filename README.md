@@ -20,6 +20,10 @@ En la cabecera, entra en **Admin** ([`/admin`](http://localhost:3000/admin)) e i
 
 Pulsa **Nuevo libro** o elige uno existente. Puedes cargar una portada JPG, PNG o WebP de hasta 5 MB. Al pulsar **Guardar libro**, la ficha y su portada se guardan en Supabase y aparecen en los demás navegadores al volver a la pestaña o recargar la web.
 
+## Acceder como lector
+
+Desde el icono de perfil de la cabecera puedes crear una cuenta o iniciar sesión. Tras registrarte, confirma tu correo antes de entrar. La cuenta de lector no da acceso a editar el catálogo. Consulta la [guía de autenticación](documentación/2026-12-16-autenticacion.md) para probar el envío de confirmaciones.
+
 ## Comprobaciones
 
 | Comando | Uso |

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { AuthProvider } from "../components/auth-provider";
 import { CatalogProvider } from "../components/catalog-provider";
 import "./globals.css";
 
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es" className={`${manrope.variable} ${fraunces.variable}`}>
-      <body><CatalogProvider>{children}</CatalogProvider></body>
+      <body><AuthProvider><CatalogProvider>{children}</CatalogProvider></AuthProvider></body>
     </html>
   );
 }

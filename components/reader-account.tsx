@@ -1,0 +1,39 @@
+"use client";
+
+import Link from "next/link";
+import { supabase } from "../data/supabase-catalog";
+import { AccountForm, SignOutButton } from "./account-form";
+import { useAuth } from "./auth-provider";
+
+export function ReaderAccount({ mode }: { mode: "login" | "register" }) {
+  const { session, access } = useAuth();
+  const registering = mode === "register";
+
+  return (
+    <section className="account-panel" aria-labelledby="account-heading">
+      <p className="eyebrow section-kicker">TU ESPACIO LECTOR</p>
+      <h1 className="section-title" id="account-heading">{session ? "Mi cuenta" : registering ? "Crea tu cuenta" : "Entra en tu cuenta"}</h1>
+      {!supabase ? <p className="account-message account-error" role="alert">La conexión con Supabase todavía no está configurada.</p>
+        : session === undefined ? <p className="account-message" role="status">Comprobando la sesión…</p>
+        : session ? (
+          <div className="account-details">
+            <p>{session.user.email}</p>
+            {access === "admin" && <p>Cuenta administradora · <Link className="text-action" href="/admin">Abrir el catálogo de administración</Link></p>}
+            {access === "reader" && <p>Cuenta lectora</p>}
+            {access === "unavailable" && <p role="status">No se pudieron comprobar los permisos. Recarga para volver a intentarlo.</p>}
+            <SignOutButton />
+          </div>
+        ) : (
+          <>
+            <AccountForm key={mode} mode={mode} />
+            <p className="account-help">
+              {registering ? "¿Ya tienes cuenta? " : "¿Aún no tienes cuenta? "}
+              <Link className="text-action" href={registering ? "/cuenta" : "/cuenta?modo=registro"}>
+                {registering ? "Iniciar sesión" : "Crear una cuenta"}
+              </Link>
+            </p>
+          </>
+        )}
+    </section>
+  );
+}
