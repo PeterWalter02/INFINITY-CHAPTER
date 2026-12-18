@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { BookCover } from "../../../components/book-cover";
+import { EditBookLink } from "../../../components/edit-book-link";
 import { Icon } from "../../../components/icon";
 import { bookHref, getGenre, httpsUrl, ratingFormat, readingStoreKeys, readingStores, readingUrl } from "../../../data/catalog";
 import { findPublicBook } from "../../../data/supabase-catalog";
@@ -48,7 +49,10 @@ export default async function BookPage({ params }: Props) {
   });
   return (
     <>
-      <Link href="/#destacados" className="text-action book-detail-back"><Icon name="left" /> Volver al catálogo</Link>
+      <div className="book-detail-actions">
+        <Link href="/#destacados" className="text-action"><Icon name="left" /> Volver al catálogo</Link>
+        <EditBookLink bookId={book.id} />
+      </div>
       <article className="book-detail-grid">
         <div className="book-detail-cover"><BookCover book={book} /></div>
         <div className="book-detail-copy">

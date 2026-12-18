@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { bookHref, coverTones, genres, getGenre, readingStoreKeys, readingStores, type CatalogBook, type GenreId } from "../data/catalog";
 import { coverExtension, coverExtensions, maxCoverSize } from "../data/supabase-catalog";
@@ -32,17 +32,29 @@ function newBook(genreId: GenreId | ""): CatalogBook {
   return { id: "", title: "", author: "", genre: genre.id, tone: genre.defaultCoverTone };
 }
 
-export function BookAdmin() {
+export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
   const { books, status, refresh, saveBook, deleteBook } = useCatalog();
   const [genreFilter, setGenreFilter] = useState<GenreId | "">("");
-  const [draft, setDraft] = useState(() => newBook(""));
-  const [rating, setRating] = useState("");
+  const [editedDraft, setDraft] = useState<CatalogBook>();
+  const [editedRating, setRating] = useState<string>();
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<"image" | "save" | "delete" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const editorHeading = useRef<HTMLHeadingElement>(null);
+  const focusedEditor = useRef(false);
+  const requestedBook = books.find((book) => book.id === initialBookId);
+  const missingBook = !!initialBookId && !requestedBook && !editedDraft;
+  const draft = editedDraft ?? requestedBook ?? newBook(genreFilter);
+  const rating = editedRating ?? draft.rating?.toString() ?? "";
   const listedBooks = books.filter((book) => !genreFilter || book.genre === genreFilter);
   const selectedBook = books.find((book) => book.id === draft.id);
+
+  useEffect(() => {
+    if (status !== "ready" || !requestedBook || focusedEditor.current) return;
+    editorHeading.current?.focus();
+    focusedEditor.current = true;
+  }, [status, requestedBook]);
 
   function openEditor(book: CatalogBook) {
     setDraft(book);
@@ -58,7 +70,7 @@ export function BookAdmin() {
     setBusy("image");
     try {
       const coverImage = await readCover(file);
-      setDraft((current) => ({ ...current, coverImage }));
+      setDraft((current) => ({ ...(current ?? draft), coverImage }));
       setCoverFile(file);
       setNotice("Imagen lista para previsualizar. Guarda el libro para aplicar el cambio.");
     } catch (reason) {
@@ -121,6 +133,7 @@ export function BookAdmin() {
         <p role="alert">No se pudo abrir el catálogo compartido.</p>
         <button className="text-action" type="button" onClick={refresh}>Reintentar</button>
       </div>}
+      {status === "ready" && missingBook && <p className="admin-error" role="alert">El libro del enlace ya no está en el catálogo. Puedes elegir otro en la estantería.</p>}
       {status === "ready" && (
         <div className="admin-workspace">
           <section className="admin-panel" aria-labelledby="admin-library">
@@ -153,7 +166,7 @@ export function BookAdmin() {
           </section>
 
           <form className="admin-panel" aria-labelledby="admin-editor" onSubmit={submit}>
-            <h2 id="admin-editor">{draft.id ? "Editar libro" : "Nuevo libro"}</h2>
+            <h2 id="admin-editor" ref={editorHeading} tabIndex={-1}>{draft.id ? "Editar libro" : "Nuevo libro"}</h2>
             <div className="admin-editor-grid">
               <fieldset className="admin-fields" disabled={busy !== null}>
                 <label>Título<input value={draft.title} maxLength={140} required onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></label>
@@ -163,11 +176,11 @@ export function BookAdmin() {
                     <label htmlFor="admin-book-genre">Género</label>
                     <select id="admin-book-genre" value={draft.genre} onChange={(event) => {
                       const genre = getGenre(event.target.value as GenreId);
-                      setDraft((current) => ({
-                        ...current,
+                      setDraft({
+                        ...draft,
                         genre: genre.id,
-                        tone: current.id ? current.tone : genre.defaultCoverTone,
-                      }));
+                        tone: draft.id ? draft.tone : genre.defaultCoverTone,
+                      });
                     }}>
                       {genres.map((genre) => <option key={genre.id} value={genre.id}>{genre.name}</option>)}
                     </select>

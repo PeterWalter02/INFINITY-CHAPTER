@@ -8,13 +8,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ libro?: string | string[] }> }) {
+  const { libro } = await searchParams;
   return (
     <div className="home-edition">
       <a className="skip-link" href="#contenido">Saltar al contenido</a>
       <Header isAdmin />
       <main id="contenido" className="shell admin-main" tabIndex={-1}>
-        <CatalogAccess />
+        <CatalogAccess initialBookId={typeof libro === "string" && libro ? libro : undefined} />
       </main>
     </div>
   );

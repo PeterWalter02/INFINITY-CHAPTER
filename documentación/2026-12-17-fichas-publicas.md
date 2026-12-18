@@ -9,7 +9,7 @@ Desde la portada, pulsa la tarjeta de un libro o el enlace de una recomendación
 ## Ajuste visual (2026-12-18)
 
 - Las fichas comparten el fondo de papel beige de «Libros destacados», sin iconos decorativos.
-- La marca provisional es un libro abierto con un símbolo de infinito. La cabecera, el pie y la pestaña del navegador comparten el mismo [SVG estático](../app/icon.svg).
+- La cabecera, el pie y la pestaña del navegador comparten el mismo [marcapáginas estático y transparente](../app/icon.svg).
 - Se comprobó en Chrome de escritorio y móvil que la ficha conserva su lectura y que el logo no cambia al pasar el puntero. Lint, TypeScript y compilación correctos.
 
 ## Activar y comprobar
@@ -18,6 +18,7 @@ Desde la portada, pulsa la tarjeta de un libro o el enlace de una recomendación
 2. Ejecuta `npm run dev`. Abre la portada sin iniciar sesión, pulsa un libro y comprueba su ficha, la fuente y los enlaces. Copia la URL a una ventana privada para verificar el acceso público.
 3. En `/admin`, elige un libro. Pega un enlace de Goodreads u otra web en **Enlace a la fuente** y prueba a dejar **Puntuación** en blanco. En **Dónde leer**, edita o elimina los enlaces de Fnac, Casa del Libro, Amazon o Kindle. Puedes pegar los enlaces con o sin `https://`. Guarda, recarga el editor y comprueba el resultado en **Ver ficha pública**.
 4. Comprueba los permisos con `supabase/tests/catalog_permissions.sql` en desarrollo. La lectura sigue abierta; solo las cuentas ya autorizadas pueden modificar los campos. Se admiten enlaces HTTPS y se comprueba que cada tienda apunte a su dominio.
+5. Inicia sesión con una cuenta autorizada y abre la ficha pública. **Editar este libro** abre `/admin?libro=<id>` con el formulario de ese libro y enfoca su encabezado. Con una cuenta lectora o sin sesión no aparece el botón; abrir la URL manualmente sigue requiriendo permisos de edición.
 
 ## Procedencia de las puntuaciones
 

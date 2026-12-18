@@ -45,4 +45,4 @@ La selección editorial y las recomendaciones son estáticas. Como siguiente eta
 
 ## Propuestas de logo para comparar (2026-12-18)
 
-La carpeta `public/logos/` reúne seis símbolos originales en SVG, estáticos y transparentes. La [galería local](http://localhost:3000/logos/index.html) muestra cada uno en grande, a 16 px y junto al nombre de la web. Las propuestas cargan en móvil y escritorio y quedan pendientes de elección por Ana y Rubén.
+Se eligió el marcapáginas con destello. La cabecera, el pie de página y la pestaña usan el mismo [SVG estático y transparente](../app/icon.svg). Los archivos de las propuestas se conservan en `public/logos/`.

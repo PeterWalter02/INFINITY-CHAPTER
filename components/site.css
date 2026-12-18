@@ -50,7 +50,7 @@
 
 .site-footer { margin-block-start: var(--section-gap); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--forest) url("/lecturas/papel.svg"); color: var(--on-dark); --focus: var(--olive-edge); }
 .footer-main { display: grid; grid-template-columns: 1fr 1fr auto; gap: 32px; padding-block: 48px 40px; }
-.footer-intro .brand-mark { outline: 1px solid var(--forest-light); outline-offset: -1px; border-radius: 25%; }
+.footer-intro .brand-mark { filter: brightness(0) invert(1); }
 .footer-intro p { margin-block-start: 14px; max-width: 31ch; font-size: .88rem; line-height: 1.6; color: var(--muted-on-dark); }
 .footer-nav { display: flex; align-items: start; flex-direction: column; gap: 3px; }
 .footer-nav .eyebrow { margin-block-end: 5px; color: var(--olive-edge); }

@@ -1,5 +1,5 @@
 .book-detail { padding-block-start: clamp(28px, 5vw, 70px); }
-.book-detail-back { margin-block-end: 14px; display: inline-flex; }
+.book-detail-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-block-end: 14px; }
 .book-detail-grid { display: grid; grid-template-columns: clamp(170px, 24vw, 300px) minmax(0, 1fr); align-items: start; gap: clamp(22px, 5vw, 72px); }
 .book-detail-cover { display: grid; justify-items: start; align-content: start; }
 .book-detail-cover .book-cover { width: min(100%, 300px); }
