@@ -42,3 +42,7 @@ Seguir los comandos de [configuración inicial](2026-12-14-configuracion-inicial
 ## Limitaciones o tareas pendientes
 
 La selección editorial y las recomendaciones son estáticas. Como siguiente etapa, tras revisar la propuesta con Ana y Rubén, se sugiere acordar el modelo de catálogo y la procedencia de los metadatos y las portadas antes de definir la integración con Supabase, la búsqueda real y las fichas públicas.
+
+## Propuestas de logo para comparar (2026-12-18)
+
+La carpeta `public/logos/` reúne seis símbolos originales en SVG, estáticos y transparentes. La [galería local](http://localhost:3000/logos/index.html) muestra cada uno en grande, a 16 px y junto al nombre de la web. Las propuestas cargan en móvil y escritorio y quedan pendientes de elección por Ana y Rubén.

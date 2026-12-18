@@ -6,6 +6,12 @@
 
 Desde la portada, pulsa la tarjeta de un libro o el enlace de una recomendación para abrir `/libros/<id>`. La ficha es pública y muestra portada, título, autoría, género, sinopsis y una puntuación de 1 a 5 (con relleno parcial para decimales). En **Dónde leer** distingue papel y digital. Los enlaces iniciales abren búsquedas por título y autor en las tiendas; no confirman disponibilidad. Puedes sustituirlos por enlaces a ediciones concretas o dejarlos en blanco.
 
+## Ajuste visual (2026-12-18)
+
+- Las fichas comparten el fondo de papel beige de «Libros destacados», sin iconos decorativos.
+- La marca provisional es un libro abierto con un símbolo de infinito. La cabecera, el pie y la pestaña del navegador comparten el mismo [SVG estático](../app/icon.svg).
+- Se comprobó en Chrome de escritorio y móvil que la ficha conserva su lectura y que el logo no cambia al pasar el puntero. Lint, TypeScript y compilación correctos.
+
 ## Activar y comprobar
 
 1. Aplica en el Supabase de desarrollo las migraciones pendientes del catálogo, incluidas [`2026121701_book_details.sql`](../supabase/migrations/2026121701_book_details.sql) y [`2026121702_fix_book_links.sql`](../supabase/migrations/2026121702_fix_book_links.sql), antes de conectar esta versión de la web. La primera completa las fichas de los títulos iniciales existentes por título y autoría; no repone libros eliminados. Para una base nueva, ejecuta las migraciones y después `supabase/seed.sql`.
