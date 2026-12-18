@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { genres, getGenre, type GenreId } from "../data/catalog";
+import { getGenre } from "../data/catalog";
 import { BookCard } from "./book-card";
 import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
@@ -11,9 +11,9 @@ function normalize(value: string) {
 }
 
 export function CatalogExplorer() {
-  const { books, status, refresh } = useCatalog();
+  const { books, genres, status, refresh } = useCatalog();
   const [query, setQuery] = useState("");
-  const [genre, setGenre] = useState<GenreId | null>(null);
+  const [genre, setGenre] = useState<string | null>(null);
   const [allBooks, setAllBooks] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const terms = normalize(query).split(/\s+/).filter(Boolean);
@@ -80,7 +80,7 @@ export function CatalogExplorer() {
             </li>
           ))}
         </ul>
-        {genre && <p className="genre-feedback">Filtro: <strong>{getGenre(genre).name}</strong>{status === "ready" && <> · <a href="#destacados">Ver {resultLabel}</a></>}</p>}
+        {genre && <p className="genre-feedback">Filtro: <strong>{getGenre(genre, genres).name}</strong>{status === "ready" && <> · <a href="#destacados">Ver {resultLabel}</a></>}</p>}
       </section>
 
       <section id="destacados" className="shell content-section featured-section" aria-labelledby="book-heading">
@@ -105,8 +105,8 @@ export function CatalogExplorer() {
           <button className="text-action" type="button" onClick={refresh}>Reintentar</button>
         </div>}
         {status === "ready" && <>
-          <p className="sr-only" role="status">{filtering || allBooks ? `${resultLabel}${genre ? ` en ${getGenre(genre).name}` : ""}.` : "Mostrando los libros destacados."}</p>
-          {visibleBooks.length > 0 ? <ul className="book-grid">{visibleBooks.map((book) => <li key={book.id}><BookCard book={book} /></li>)}</ul> : (
+          <p className="sr-only" role="status">{filtering || allBooks ? `${resultLabel}${genre ? ` en ${getGenre(genre, genres).name}` : ""}.` : "Mostrando los libros destacados."}</p>
+          {visibleBooks.length > 0 ? <ul className="book-grid">{visibleBooks.map((book) => <li key={book.id}><BookCard book={book} genres={genres} /></li>)}</ul> : (
           <div className="empty-results">
             <Icon name="search" />
             <h3>{filtering ? "No encontramos libros con esos filtros" : allBooks ? "Todavía no hay libros en el catálogo" : "Todavía no hay libros destacados"}</h3>

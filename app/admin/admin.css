@@ -36,13 +36,21 @@
 .admin-submit p { color: var(--forest); font-size: .82rem; font-weight: 700; overflow-wrap: anywhere; }
 .admin-error { margin-block-start: 9px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--rose); color: var(--rose-ink); font-size: .86rem; font-weight: 750; }
 
+.admin-genres-panel { grid-column: 1 / -1; }
+.admin-genres-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: clamp(12px, 2vw, 22px); align-items: start; }
+.admin-genre-list { display: grid; gap: 6px; margin: 0; padding: 0; max-height: 22rem; overflow: auto; list-style: none; }
+.admin-genre-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); }
+.admin-genre-list li.is-editing { border-color: var(--forest); background: var(--sage); }
+.admin-genre-list .text-action { min-height: 32px; font-size: .85rem; }
+.admin-genre-delete { color: var(--rose-ink); }
+
 @media (max-width: 870px) {
   .admin-workspace { grid-template-columns: minmax(0, 1fr); }
   .admin-workspace > section .admin-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: end; }
 }
 
 @media (max-width: 620px) {
-  .admin-workspace > section .admin-fields, .admin-editor-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-workspace > section .admin-fields, .admin-editor-grid, .admin-genres-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 380px) {

@@ -1,7 +1,7 @@
 import Image from "next/image";
-import type { CatalogBook, GenreId } from "../data/catalog";
+import type { CatalogBook } from "../data/catalog";
 
-const motifs: Record<GenreId, string> = {
+const motifs: Record<string, string> = {
   fantasia: "M36 94V56a44 44 0 0 1 88 0v38M43 94V56a37 37 0 0 1 74 0v38M50 94l19-24 13 14 12-17 16 27M80 34v20m-10-10h20M58 67l2-4 2 4-2 4Zm39-11 2-4 2 4-2 4Z",
   romance: "M80 95V55m0 16c-23-1-35-15-35-29 17 2 30 9 35 23m0 17c24-1 35-12 37-26-20 1-32 10-37 23m0-23c-30-10-17-35-4-25l4 4 4-4c13-10 26 15-4 25Zm-29 31h58M43 34l-7-8m81 8 7-8",
   misterio: "M34 59c23-32 69-32 92 0-23 32-69 32-92 0Zm54-5a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5 7 6 13H71l6-13M80 17v12m0 60v12M44 28l10 9m62-9-10 9M44 90l10-9m62 9-10-9",
@@ -25,7 +25,7 @@ export function BookCover({ book }: { book: CatalogBook }) {
         <div className="cover-content">
           <p className="cover-imprint">I<span>✦</span>C</p>
           <svg className="cover-motif" viewBox="0 0 160 112" fill="none" focusable="false">
-            <path d={motifs[book.genre]} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={motifs[book.genre] ?? motifs.fantasia} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <p className="cover-title">{book.title}</p>
           <p className="cover-author">{book.author}</p>

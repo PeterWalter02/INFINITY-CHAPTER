@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { httpsUrl, readingStoreKeys, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type ReadingLinks } from "./catalog";
+import { coverTones, genreIcons, genreTones, httpsUrl, readingStoreKeys, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type Genre, type ReadingLinks } from "./catalog";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -8,6 +8,7 @@ export const supabase = url && publicKey ? createClient(url, publicKey) : null;
 
 const coverBucket = "book-covers";
 const bookColumns = "id,title,author,genre,tone,rating,featured,cover_image,editorial_key,synopsis,rating_source_url,reading_links";
+const genreColumns = "id,name,icon,tone,default_cover_tone";
 const pageSize = 100;
 
 export const coverExtensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
@@ -46,6 +47,69 @@ function toBook(row: BookRow): CatalogBook {
   };
 }
 
+type GenreRow = {
+  id: string;
+  name: string;
+  icon: Genre["icon"];
+  tone: Genre["tone"];
+  default_cover_tone: Genre["defaultCoverTone"];
+};
+
+function toGenre(row: GenreRow): Genre {
+  return { id: row.id, name: row.name, icon: row.icon, tone: row.tone, defaultCoverTone: row.default_cover_tone };
+}
+
+async function requireEditor(db: ReturnType<typeof client>) {
+  const { data: canEdit, error: permissionError } = await db.rpc("can_edit_catalog");
+  if (permissionError || !canEdit) throw new Error("Tu cuenta no tiene permiso para editar el catálogo. Comprueba tu sesión.");
+}
+
+export async function listGenres(signal: AbortSignal) {
+  const { data, error } = await client().from("genres").select(genreColumns).order("name").abortSignal(signal);
+  if (error) throw error;
+  return data.map(toGenre);
+}
+
+export async function findGenre(id: string) {
+  const { data, error } = await client().from("genres").select(genreColumns)
+    .eq("id", id).abortSignal(AbortSignal.timeout(6000)).maybeSingle();
+  if (error) throw error;
+  return data ? toGenre(data) : null;
+}
+
+export async function persistGenre(genre: Genre, originalId?: string) {
+  const db = client();
+  await requireEditor(db);
+
+  const id = genre.id.trim();
+  const name = genre.name.trim();
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 40) {
+    throw new Error("El identificador solo permite letras minúsculas, números y guiones, con 40 caracteres como máximo.");
+  }
+  if (!name || name.length > 40) throw new Error("El nombre del género debe tener entre 1 y 40 caracteres.");
+  if (!genreIcons.includes(genre.icon)) throw new Error("Elige un icono de la lista.");
+  if (!genreTones.includes(genre.tone)) throw new Error("Elige un color de la lista.");
+  if (!Object.hasOwn(coverTones, genre.defaultCoverTone)) throw new Error("Elige un color de portada de la lista.");
+
+  const values = { name, icon: genre.icon, tone: genre.tone, default_cover_tone: genre.defaultCoverTone };
+  const table = db.from("genres");
+  const query = originalId ? table.update(values).eq("id", originalId) : table.insert({ id, ...values });
+  const { data, error } = await query.select(genreColumns).single();
+  if (error) {
+    if (error.code === "23505") throw new Error("Ya existe un género con ese identificador.");
+    throw new Error("No se pudo guardar el género. Comprueba la conexión y que tu cuenta siga autorizada.");
+  }
+  return toGenre(data);
+}
+
+export async function removeGenre(id: string) {
+  const db = client();
+  await requireEditor(db);
+  const { error } = await db.from("genres").delete().eq("id", id).select("id").single();
+  if (error?.code === "23503") throw new Error("No se puede borrar: este género todavía tiene libros. Reasígnalos primero.");
+  if (error) throw new Error("No se pudo eliminar el género. Comprueba la conexión y que tu cuenta siga autorizada.");
+}
+
 export async function listBooks(signal: AbortSignal) {
   const books: CatalogBook[] = [];
   for (let offset = 0; ; offset += pageSize) {
@@ -67,8 +131,7 @@ export async function findPublicBook(id: string) {
 
 export async function persistBook(book: CatalogBook, coverFile: File | null) {
   const db = client();
-  const { data: canEdit, error: permissionError } = await db.rpc("can_edit_catalog");
-  if (permissionError || !canEdit) throw new Error("Tu cuenta no tiene permiso para editar el catálogo. Comprueba tu sesión.");
+  await requireEditor(db);
 
   const synopsis = book.synopsis?.trim();
   if (synopsis && synopsis.length > 2500) throw new Error("La sinopsis no puede superar los 2500 caracteres.");

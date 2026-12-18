@@ -1,4 +1,10 @@
-export const genres = [
+export const genreIcons = ["sparkles", "heart", "key", "orbit", "waves", "bolt", "moon", "sun", "arch", "leaf", "book"] as const;
+export type GenreIcon = (typeof genreIcons)[number];
+
+export const genreTones = ["sage", "rose", "slate", "lilac", "blue", "sand", "wine", "sunshine", "clay", "mint"] as const;
+export type GenreTone = (typeof genreTones)[number];
+
+export const genres: readonly Genre[] = [
   { id: "fantasia", name: "Fantasía", icon: "sparkles", tone: "sage", defaultCoverTone: "sage" },
   { id: "romance", name: "Romance", icon: "heart", tone: "rose", defaultCoverTone: "coral" },
   { id: "misterio", name: "Misterio", icon: "key", tone: "slate", defaultCoverTone: "ink" },
@@ -9,9 +15,9 @@ export const genres = [
   { id: "juvenil", name: "Juvenil", icon: "sun", tone: "sunshine", defaultCoverTone: "gold" },
   { id: "historica", name: "Novela histórica", icon: "arch", tone: "clay", defaultCoverTone: "sepia" },
   { id: "no-ficcion", name: "No ficción", icon: "leaf", tone: "mint", defaultCoverTone: "teal" },
-] as const;
+];
 
-export type GenreId = (typeof genres)[number]["id"];
+export type GenreId = string;
 
 export const coverTones = {
   sage: "Verde salvia claro",
@@ -27,8 +33,24 @@ export const coverTones = {
   teal: "Verde petróleo",
 };
 
-export function getGenre(genreId: GenreId) {
-  return genres.find((genre) => genre.id === genreId)!;
+export type CoverTone = keyof typeof coverTones;
+
+export type Genre = {
+  id: string;
+  name: string;
+  icon: GenreIcon;
+  tone: GenreTone;
+  defaultCoverTone: CoverTone;
+};
+
+export function getGenre(genreId: GenreId, available: readonly Genre[] = genres): Genre {
+  return available.find((genre) => genre.id === genreId) ?? {
+    id: genreId,
+    name: "Sin clasificar",
+    icon: "book",
+    tone: "slate",
+    defaultCoverTone: "ink",
+  };
 }
 
 export const readingStores = {
@@ -74,7 +96,7 @@ export type CatalogBook = {
   rating?: number;
   ratingSourceUrl?: string;
   readingLinks?: ReadingLinks;
-  tone: keyof typeof coverTones;
+  tone: CoverTone;
   featured?: boolean;
   coverImage?: string;
   coverPath?: string;

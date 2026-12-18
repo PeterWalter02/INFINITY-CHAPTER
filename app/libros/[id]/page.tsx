@@ -6,14 +6,16 @@ import { BookCover } from "../../../components/book-cover";
 import { EditBookLink } from "../../../components/edit-book-link";
 import { Icon } from "../../../components/icon";
 import { bookHref, getGenre, httpsUrl, ratingFormat, readingStoreKeys, readingStores, readingUrl } from "../../../data/catalog";
-import { findPublicBook } from "../../../data/supabase-catalog";
+import { findGenre, findPublicBook } from "../../../data/supabase-catalog";
 
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }> };
 const loadBook = cache(async (id: string) => {
   try {
-    return { book: await findPublicBook(id) };
+    const book = await findPublicBook(id);
+    const genre = book ? await findGenre(book.genre).catch(() => null) : null;
+    return { book, genre };
   } catch {
     return { unavailable: true };
   }
@@ -27,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BookPage({ params }: Props) {
   const { id } = await params;
-  const { book, unavailable } = await loadBook(id);
+  const { book, genre: storedGenre, unavailable } = await loadBook(id);
   if (unavailable) {
     return (
       <section className="book-detail-message">
@@ -38,7 +40,7 @@ export default async function BookPage({ params }: Props) {
     );
   }
   if (!book) notFound();
-  const genre = getGenre(book.genre);
+  const genre = getGenre(book.genre, storedGenre ? [storedGenre] : []);
   const score = book.rating;
   const source = book.ratingSourceUrl ? httpsUrl(book.ratingSourceUrl) : undefined;
   const sourceDomain = source?.hostname.replace(/^www\./, "");

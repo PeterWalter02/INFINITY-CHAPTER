@@ -17,10 +17,24 @@ declare
   cover constant text := book_id::text || '/c0000000-0000-4000-8000-000000000001.png';
 begin
   if not public.can_edit_catalog() then raise exception 'An editor was denied'; end if;
+  insert into public.genres (id, name, icon, tone, default_cover_tone)
+    values ('genero-prueba', 'Género de prueba', 'book', 'slate', 'ink');
+  update public.genres set name = 'Género actualizado' where id = 'genero-prueba';
+  if not found then raise exception 'An editor could not rename a genre'; end if;
   insert into storage.objects (bucket_id, name) values ('book-covers', cover);
   insert into public.books (id, title, author, genre, tone, cover_image, synopsis, rating, reading_links)
-    values (book_id, 'Libro de prueba', 'Autoría de prueba', 'fantasia', 'sage', cover, 'Sinopsis de prueba.', 4.25,
+    values (book_id, 'Libro de prueba', 'Autoría de prueba', 'genero-prueba', 'sage', cover, 'Sinopsis de prueba.', 4.25,
       '{"kindle":"https://www.amazon.es/s?i=digital-text&k=libro"}');
+  begin
+    update public.books set genre = 'inexistente' where id = book_id;
+    raise exception 'A missing genre was accepted';
+  exception when foreign_key_violation then null;
+  end;
+  begin
+    delete from public.genres where id = 'genero-prueba';
+    raise exception 'A genre with books was deleted';
+  exception when foreign_key_violation then null;
+  end;
   update public.books set featured = true, rating = null,
     rating_source_url = 'https://www.goodreads.com/book/show/5907?from_search=true',
     reading_links = '{"fnac":"https://www.fnac.es/a1234","kindle":"https://www.amazon.es/s?i=digital-text&k=libro"}'
@@ -64,6 +78,16 @@ begin
     raise exception 'A non-editor could upload a cover';
   exception when insufficient_privilege then null;
   end;
+  begin
+    insert into public.genres (id, name, icon, tone, default_cover_tone)
+      values ('genero-no-autorizado', 'Sin permiso', 'book', 'slate', 'ink');
+    raise exception 'A non-editor could add a genre';
+  exception when insufficient_privilege then null;
+  end;
+  update public.genres set name = 'Cambio no autorizado' where id = 'genero-prueba';
+  if found then raise exception 'A non-editor could update a genre'; end if;
+  delete from public.genres where id = 'genero-prueba';
+  if found then raise exception 'A non-editor could delete a genre'; end if;
 end;
 $$;
 
@@ -77,6 +101,9 @@ begin
     and rating_source_url = 'https://www.goodreads.com/book/show/5907?from_search=true'
     and reading_links->>'fnac' = 'https://www.fnac.es/a1234' and reading_links ? 'kindle') then
     raise exception 'The saved public book details were not visible to anonymous readers';
+  end if;
+  if not exists (select 1 from public.genres where id = 'genero-prueba' and name = 'Género actualizado') then
+    raise exception 'The saved genre was not visible to anonymous readers';
   end if;
   begin
     insert into public.books (title, author, genre) values ('Anónimo', 'Prueba', 'fantasia');
