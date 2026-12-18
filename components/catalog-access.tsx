@@ -16,7 +16,7 @@ export function CatalogAccess({ initialBookId }: { initialBookId?: string }) {
         <div>
           <p className="eyebrow section-kicker"><Icon name="edit" /> MESA DE EDICIÓN</p>
           <h1 className="section-title">Administración del catálogo</h1>
-          <p>Añade libros a cada género y personaliza sus portadas.</p>
+          <p>Añade y edita los libros y géneros del catálogo.</p>
         </div>
         <Link className="text-action" href="/#destacados"><Icon name="left" /> Volver al catálogo</Link>
       </div>

@@ -93,6 +93,11 @@ export type CatalogBook = {
   author: string;
   genre: GenreId;
   synopsis?: string;
+  isbn?: string;
+  publisher?: string;
+  publicationYear?: number;
+  pageCount?: number;
+  language?: string;
   rating?: number;
   ratingSourceUrl?: string;
   readingLinks?: ReadingLinks;

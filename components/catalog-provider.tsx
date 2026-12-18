@@ -2,14 +2,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { genres as defaultGenres, type CatalogBook, type Genre } from "../data/catalog";
-import { listBooks, listGenres, persistBook, persistGenre, removeBook, removeGenre, supabase } from "../data/supabase-catalog";
+import { listBooks, listGenres, persistBook, persistGenre, removeBook, removeGenre, supabase, type BookCoverUpload } from "../data/supabase-catalog";
 
 const CatalogContext = createContext<{
   books: readonly CatalogBook[];
   genres: readonly Genre[];
   status: "loading" | "ready" | "unavailable";
   refresh: () => void;
-  saveBook: (book: CatalogBook, coverFile: File | null) => Promise<CatalogBook>;
+  saveBook: (book: CatalogBook, cover: BookCoverUpload) => Promise<CatalogBook>;
   deleteBook: (id: string) => Promise<void>;
   saveGenre: (genre: Genre, originalId?: string) => Promise<Genre>;
   deleteGenre: (id: string) => Promise<void>;
@@ -46,8 +46,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     };
   }, [refresh]);
 
-  async function saveBook(book: CatalogBook, coverFile: File | null) {
-    const saved = await persistBook(book, coverFile);
+  async function saveBook(book: CatalogBook, cover: BookCoverUpload) {
+    const saved = await persistBook(book, cover);
     setBooks((current) => [...current.filter(({ id }) => id !== saved.id), saved]
       .sort((a, b) => a.title.localeCompare(b.title, "es")));
     refresh();
