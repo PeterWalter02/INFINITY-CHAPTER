@@ -1,12 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { bookHref, coverTones, genreIcons, genreTones, getGenre, readingStoreKeys, readingStores, type CatalogBook, type CoverTone, type Genre, type GenreIcon, type GenreTone } from "../data/catalog";
 import { coverExtension, coverExtensions, maxCoverSize } from "../data/supabase-catalog";
 import { BookCover } from "./book-cover";
 import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
+
+const adminSections = [
+  { id: "books", label: "Libros", icon: "book" },
+  { id: "genres", label: "Géneros", icon: "menu" },
+] as const;
+
+type AdminSection = (typeof adminSections)[number]["id"];
 
 const iconLabels: Record<GenreIcon, string> = {
   sparkles: "Destellos",
@@ -63,11 +70,28 @@ function newBook(genreId: string, availableGenres: readonly Genre[]): CatalogBoo
   return { id: "", title: "", author: "", genre: genre.id, tone: genre.defaultCoverTone };
 }
 
+function bookEditor(book: CatalogBook) {
+  return { original: book, draft: book, rating: book.rating?.toString() ?? "" };
+}
+
+function hasBookChanges({ original, draft, rating }: ReturnType<typeof bookEditor>) {
+  const fields = ["title", "author", "genre", "tone", "synopsis", "ratingSourceUrl", "coverImage", "coverPath"] as const;
+  return fields.some((field) => (draft[field] ?? "") !== (original[field] ?? ""))
+    || rating !== (original.rating?.toString() ?? "")
+    || !!draft.featured !== !!original.featured
+    || readingStoreKeys.some((key) => (draft.readingLinks?.[key] ?? "") !== (original.readingLinks?.[key] ?? ""));
+}
+
+function normalizeSearch(value: string) {
+  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+}
+
 export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
   const { books, genres, status, refresh, saveBook, deleteBook, saveGenre, deleteGenre } = useCatalog();
+  const [section, setSection] = useState<AdminSection>("books");
+  const [bookSearch, setBookSearch] = useState("");
   const [genreFilter, setGenreFilter] = useState("");
-  const [editedDraft, setDraft] = useState<CatalogBook>();
-  const [editedRating, setRating] = useState<string>();
+  const [editor, setEditor] = useState<ReturnType<typeof bookEditor>>();
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<"image" | "save" | "delete" | null>(null);
   const [error, setError] = useState("");
@@ -78,26 +102,73 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
   const [genreNotice, setGenreNotice] = useState("");
   const editorHeading = useRef<HTMLHeadingElement>(null);
   const genresHeading = useRef<HTMLHeadingElement>(null);
+  const sectionTabs = useRef<Record<AdminSection, HTMLButtonElement | null>>({ books: null, genres: null });
   const focusedEditor = useRef(false);
   const requestedBook = books.find((book) => book.id === initialBookId);
-  const missingBook = !!initialBookId && !requestedBook && !editedDraft;
-  const draft = editedDraft ?? requestedBook ?? newBook(genreFilter, genres);
-  const rating = editedRating ?? draft.rating?.toString() ?? "";
-  const listedBooks = books.filter((book) => !genreFilter || book.genre === genreFilter);
+  const activeEditor = editor ?? (requestedBook && bookEditor(requestedBook));
+  const missingBook = !!initialBookId && !activeEditor;
+  const draft = activeEditor?.draft ?? newBook("", genres);
+  const rating = activeEditor?.rating ?? "";
+  const dirty = Boolean(coverFile || (activeEditor && hasBookChanges(activeEditor)));
+  const activeGenreFilter = genres.some((genre) => genre.id === genreFilter) ? genreFilter : "";
+  const terms = normalizeSearch(bookSearch).trim().split(/\s+/).filter(Boolean);
+  const listedBooks = books.filter((book) => {
+    if (activeGenreFilter && book.genre !== activeGenreFilter) return false;
+    const text = normalizeSearch(`${book.title} ${book.author}`);
+    return terms.every((term) => text.includes(term));
+  });
   const selectedBook = books.find((book) => book.id === draft.id);
 
   useEffect(() => {
-    if (status !== "ready" || !requestedBook || focusedEditor.current) return;
+    if (section !== "books" || status !== "ready" || !requestedBook || focusedEditor.current) return;
     editorHeading.current?.focus();
     focusedEditor.current = true;
-  }, [status, requestedBook]);
+  }, [section, status, requestedBook]);
 
-  function openEditor(book: CatalogBook) {
-    setDraft(book);
-    setRating(book.rating?.toString() ?? "");
+  useEffect(() => {
+    if (!dirty) return;
+    function warnBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [dirty]);
+
+  function navigateSections(event: KeyboardEvent<HTMLButtonElement>) {
+    const next = event.key === "Home" ? "books"
+      : event.key === "End" ? "genres"
+      : event.key === "ArrowLeft" || event.key === "ArrowRight" ? (section === "books" ? "genres" : "books")
+      : undefined;
+    if (!next) return;
+    event.preventDefault();
+    setSection(next);
+    sectionTabs.current[next]?.focus();
+  }
+
+  function setDraft(book: CatalogBook) {
+    if (activeEditor) setEditor({ ...activeEditor, draft: book });
+  }
+
+  function canDiscardChanges() {
+    return !dirty || window.confirm("Hay cambios sin guardar en la ficha. ¿Quieres descartarlos?");
+  }
+
+  function resetEditor(book: CatalogBook) {
+    setEditor(bookEditor(book));
     setCoverFile(null);
     setError("");
     setNotice("");
+  }
+
+  function openEditor(book: CatalogBook) {
+    if (busy) return;
+    const alreadyOpen = book.id && book.id === draft.id;
+    if (!alreadyOpen) {
+      if (!canDiscardChanges()) return;
+      resetEditor(book);
+    }
+    requestAnimationFrame(() => editorHeading.current?.focus());
   }
 
   async function loadCover(file: File) {
@@ -106,7 +177,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
     setBusy("image");
     try {
       const coverImage = await readCover(file);
-      setDraft((current) => ({ ...(current ?? draft), coverImage }));
+      setDraft({ ...draft, coverImage });
       setCoverFile(file);
       setNotice("Imagen lista para previsualizar. Guarda el libro para aplicar el cambio.");
     } catch (reason) {
@@ -118,7 +189,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !activeEditor) return;
     setError("");
     setNotice("");
     const title = draft.title.trim();
@@ -131,10 +202,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
     setBusy("save");
     try {
       const book = await saveBook({ ...draft, title, author, rating: rating === "" ? undefined : Number(rating) }, coverFile);
-      setDraft(book);
-      setRating(book.rating?.toString() ?? "");
-      setCoverFile(null);
-      if (genreFilter) setGenreFilter(book.genre);
+      resetEditor(book);
       setNotice(`«${book.title}» se ha guardado en el catálogo compartido.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo guardar el libro.");
@@ -153,7 +221,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
     setBusy("delete");
     try {
       await deleteBook(id);
-      openEditor(newBook(genreFilter, genres));
+      resetEditor(newBook(activeGenreFilter, genres));
       setNotice(`«${title}» se ha eliminado del catálogo compartido.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo eliminar el libro.");
@@ -197,7 +265,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
     setGenreBusy("delete");
     try {
       await deleteGenre(originalId);
-      if (draft.genre === originalId) openEditor(newBook("", genres.filter((genre) => genre.id !== originalId)));
+      setGenreFilter((current) => current === originalId ? "" : current);
       setGenreDraft(emptyGenre());
       setGenreNotice(`«${name}» se ha eliminado.`);
     } catch (reason) {
@@ -214,39 +282,63 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
         <p role="alert">No se pudo abrir el catálogo compartido.</p>
         <button className="text-action" type="button" onClick={refresh}>Reintentar</button>
       </div>}
-      {status === "ready" && missingBook && <p className="admin-error" role="alert">El libro del enlace ya no está en el catálogo. Puedes elegir otro en la estantería.</p>}
       {status === "ready" && (
-        <div className="admin-workspace">
+        <div className="admin-section-tabs" role="tablist" aria-label="Secciones de administración">
+          {adminSections.map(({ id, label, icon }) => (
+            <button key={id} id={`admin-tab-${id}`} className="admin-section-tab text-action" type="button" role="tab"
+              ref={(element) => { sectionTabs.current[id] = element; }} aria-selected={section === id}
+              aria-controls={`admin-section-${id}`} tabIndex={section === id ? 0 : -1}
+              onClick={() => setSection(id)} onKeyDown={navigateSections}>
+              <Icon name={icon} /> {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {status === "ready" && (
+        <div className="admin-workspace" id="admin-section-books" role="tabpanel" aria-labelledby="admin-tab-books" hidden={section !== "books"} tabIndex={0}>
+          {missingBook && <p className="admin-error" role="alert">El libro del enlace ya no está en el catálogo. Puedes elegir otro en la estantería.</p>}
           <section className="admin-panel" aria-labelledby="admin-library">
-            <h2 id="admin-library">La estantería</h2>
-            <fieldset className="admin-fields" disabled={busy !== null}>
+            <div className="admin-library-heading">
+              <h2 id="admin-library">La estantería</h2>
+              <button className="primary-button" type="button" disabled={busy !== null} onClick={() => openEditor(newBook(activeGenreFilter, genres))}>
+                <Icon name="plus" /> Nuevo libro
+              </button>
+            </div>
+            <div className="admin-fields admin-library-filters">
+              <div className="admin-field">
+                <label htmlFor="admin-book-search">Buscar por título o autoría</label>
+                <input id="admin-book-search" type="search" value={bookSearch} placeholder="Título o autoría" onChange={(event) => setBookSearch(event.target.value)} />
+              </div>
               <div className="admin-field">
                 <label htmlFor="admin-genre-filter">Filtrar por género</label>
-                <select id="admin-genre-filter" value={genreFilter} onChange={(event) => {
-                  const genre = event.target.value;
-                  setGenreFilter(genre);
-                  openEditor(newBook(genre, genres));
-                }}>
+                <select id="admin-genre-filter" value={activeGenreFilter} onChange={(event) => setGenreFilter(event.target.value)}>
                   <option value="">Todos los géneros</option>
                   {genres.map((genre) => <option key={genre.id} value={genre.id}>{genre.name}</option>)}
                 </select>
               </div>
-              <div className="admin-field">
-                <label htmlFor="admin-book-selector">Libro para editar</label>
-                <select id="admin-book-selector" value={draft.id} onChange={(event) => {
-                  openEditor(books.find((book) => book.id === event.target.value) ?? newBook(genreFilter, genres));
-                }} disabled={listedBooks.length === 0}>
-                  <option value="">{listedBooks.length ? "Elige un libro" : "No hay libros en este género"}</option>
-                  {listedBooks.map((book) => <option key={book.id} value={book.id}>{book.title} — {book.author}</option>)}
-                </select>
-              </div>
-              <button className="primary-button" type="button" onClick={() => openEditor(newBook(genreFilter, genres))}>
-                <Icon name="plus" /> Nuevo libro
-              </button>
-            </fieldset>
+            </div>
+            <p className="admin-library-count" role="status">{books.length === 0 ? "Todavía no hay libros en el catálogo."
+              : listedBooks.length === 0 ? "No hay libros que coincidan con la búsqueda y el filtro."
+              : `${listedBooks.length} ${listedBooks.length === 1 ? "libro" : "libros"}`}</p>
+            {listedBooks.length > 0 && (
+              <ul className="admin-book-list" role="list" aria-label="Libros del catálogo">
+                {listedBooks.map((book) => (
+                  <li key={book.id} className={book.id === draft.id ? "is-editing" : undefined}>
+                    <BookCover book={book} />
+                    <div className="admin-book-info">
+                      <h3>{book.title}</h3>
+                      <p>{book.author}</p>
+                      <button className="text-action admin-book-edit" type="button" aria-label={`Editar ${book.title}, de ${book.author}`} aria-controls={activeEditor ? "admin-book-form" : undefined}
+                        disabled={busy !== null} onClick={() => openEditor(book)}>Editar</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
-          <form className="admin-panel" aria-labelledby="admin-editor" onSubmit={submit}>
+          {!activeEditor && <p className="admin-panel admin-editor-empty">Elige un libro de la estantería o pulsa «Nuevo libro» para abrir una ficha.</p>}
+          {activeEditor && <form className="admin-panel" id="admin-book-form" aria-labelledby="admin-editor" onSubmit={submit}>
             <h2 id="admin-editor" ref={editorHeading} tabIndex={-1}>{draft.id ? "Editar libro" : "Nuevo libro"}</h2>
             <div className="admin-editor-grid">
               <fieldset className="admin-fields" disabled={busy !== null}>
@@ -255,7 +347,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
                 <div className="admin-field-row">
                   <div className="admin-field">
                     <label htmlFor="admin-book-genre">Género</label>
-                    <select id="admin-book-genre" value={draft.genre} onChange={(event) => {
+                    <select id="admin-book-genre" required value={genres.some((genre) => genre.id === draft.genre) ? draft.genre : ""} onChange={(event) => {
                       const genre = getGenre(event.target.value, genres);
                       setDraft({
                         ...draft,
@@ -263,6 +355,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
                         tone: draft.id ? draft.tone : genre.defaultCoverTone,
                       });
                     }}>
+                      <option value="" disabled>Elige un género</option>
                       {genres.map((genre) => <option key={genre.id} value={genre.id}>{genre.name}</option>)}
                     </select>
                   </div>
@@ -276,7 +369,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
                 </div>
                 <label>Sinopsis <textarea rows={5} maxLength={2500} value={draft.synopsis ?? ""} onChange={(event) => setDraft({ ...draft, synopsis: event.target.value })} /></label>
                 <label>Puntuación (opcional)
-                  <input type="number" min="1" max="5" step="0.01" value={rating} placeholder="De 1 a 5" onChange={(event) => setRating(event.target.value)} />
+                  <input type="number" min="1" max="5" step="0.01" value={rating} placeholder="De 1 a 5" onChange={(event) => setEditor({ ...activeEditor, rating: event.target.value })} />
                 </label>
                 <label>Enlace a la fuente (opcional)
                   <input type="text" inputMode="url" maxLength={2048} value={draft.ratingSourceUrl ?? ""} placeholder="www.goodreads.com/book/show/…"
@@ -330,7 +423,9 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
             </fieldset>
             <div className="admin-submit">
               <button className="primary-button" type="submit" disabled={busy !== null}><Icon name="check" /> Guardar libro</button>
-              {selectedBook && <Link className="text-action" href={bookHref(selectedBook.id)}><Icon name="book" /> Ver ficha pública</Link>}
+              {selectedBook && <Link className="text-action" href={bookHref(selectedBook.id)} onNavigate={(event) => {
+                if (busy || !canDiscardChanges()) event.preventDefault();
+              }}><Icon name="book" /> Ver ficha pública</Link>}
               {selectedBook && (
                 <button className="primary-button admin-delete" type="button" disabled={busy !== null} onClick={removeBook}>
                   <Icon name="trash" /> Eliminar libro
@@ -339,9 +434,12 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
               <p role="status">{busy === "image" ? "Preparando la imagen…" : busy === "save" ? "Guardando el libro…" : busy === "delete" ? "Eliminando el libro…" : notice}</p>
             </div>
             {error && <p className="admin-error" role="alert">{error}</p>}
-          </form>
-
-          <form className="admin-panel admin-genres-panel" aria-labelledby="admin-genres" onSubmit={submitGenre}>
+          </form>}
+        </div>
+      )}
+      {status === "ready" && (
+        <div id="admin-section-genres" role="tabpanel" aria-labelledby="admin-tab-genres" hidden={section !== "genres"} tabIndex={0}>
+          <form className="admin-panel" aria-labelledby="admin-genres" onSubmit={submitGenre}>
             <h2 id="admin-genres" ref={genresHeading} tabIndex={-1}>Géneros</h2>
             <div className="admin-genres-grid">
               <fieldset className="admin-fields" disabled={genreBusy !== null}>
