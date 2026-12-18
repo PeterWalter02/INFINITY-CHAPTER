@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -46,9 +46,26 @@ export default async function BookPage({ params }: Props) {
     const url = readingUrl(key, book.readingLinks?.[key] ?? "");
     return url ? [{ key, url, ...readingStores[key] }] : [];
   });
+  const doodles = [
+    { x: "4%", y: "6%", size: 54, rotate: -12 },
+    { x: "88%", y: "10%", size: 42, rotate: 18 },
+    { x: "92%", y: "42%", size: 64, rotate: -8 },
+    { x: "7%", y: "72%", size: 46, rotate: 14 },
+    { x: "84%", y: "78%", size: 52, rotate: -16 },
+    { x: "48%", y: "3%", size: 34, rotate: 10 },
+    { x: "96%", y: "66%", size: 36, rotate: 22 },
+    { x: "2%", y: "38%", size: 32, rotate: -20 },
+  ];
 
   return (
-    <>
+    <div className={`book-detail-scene tone--${genre.tone} genre--${book.genre}`}>
+      <div className="book-detail-doodles" aria-hidden="true">
+        {doodles.map((d, i) => (
+          <span key={i} className="book-detail-doodle" style={{ left: d.x, top: d.y, width: d.size, height: d.size, ["--r" as string]: `${d.rotate}deg`, animationDelay: `${i * 0.7}s` }}>
+            <Icon name={genre.icon} />
+          </span>
+        ))}
+      </div>
       <Link href="/#destacados" className="text-action book-detail-back"><Icon name="left" /> Volver al catálogo</Link>
       <article className="book-detail-grid">
         <div className="book-detail-cover"><BookCover book={book} /></div>
@@ -100,6 +117,6 @@ export default async function BookPage({ params }: Props) {
           </section>
         </div>
       </article>
-    </>
+    </div>
   );
 }

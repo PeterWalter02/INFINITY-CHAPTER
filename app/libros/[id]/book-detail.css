@@ -1,8 +1,13 @@
-.book-detail { padding-block-start: clamp(14px, 3vw, 40px); }
-.book-detail-back { margin-block-end: 14px; }
-.book-detail-grid { display: grid; grid-template-columns: clamp(210px, 32vw, 370px) minmax(0, 1fr); align-items: start; gap: clamp(22px, 5vw, 72px); }
-.book-detail-cover { display: grid; justify-items: start; }
-.book-detail-cover .book-cover { width: 100%; }
+﻿.book-detail { padding-block-start: clamp(14px, 3vw, 40px); position: relative; overflow: hidden; }
+.book-detail-scene { position: relative; isolation: isolate; margin-inline: calc(var(--gutter) * -1); padding: clamp(14px, 3vw, 40px) var(--gutter) clamp(18px, 3vw, 34px); background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 72%, var(--paper)) 0%, var(--paper) 68%); }
+.book-detail-doodles { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.book-detail-doodle { position: absolute; color: var(--tone-ink); opacity: .13; animation: genre-float 8s ease-in-out infinite; }
+.book-detail-doodle svg { width: 100%; height: 100%; display: block; }
+.book-detail-back, .book-detail-grid { position: relative; z-index: 1; }
+.book-detail-back { margin-block-end: 14px; display: inline-flex; }
+.book-detail-grid { display: grid; grid-template-columns: clamp(170px, 24vw, 300px) minmax(0, 1fr); align-items: start; gap: clamp(22px, 5vw, 72px); }
+.book-detail-cover { display: grid; justify-items: start; align-content: start; }
+.book-detail-cover .book-cover { width: min(100%, 300px); }
 .book-detail-copy { min-width: 0; overflow-wrap: anywhere; }
 .book-detail-copy h1 { margin-block: 12px 8px; font-size: clamp(2.4rem, 5.8vw, 5.1rem); }
 .book-detail-genre { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; background: var(--tone); color: var(--tone-ink); font-size: .8rem; font-weight: 800; }
@@ -26,6 +31,28 @@ a.book-rating-source { min-height: 32px; text-decoration: underline; text-underl
 .book-reading-list a:hover { border-color: var(--forest); background: var(--sage); }
 .book-reading-list small { display: block; color: var(--muted); font-size: .73rem; }
 .book-reading-list svg { width: 16px; height: 16px; flex: none; }
+
+@keyframes genre-float { 0%,100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-14px) rotate(calc(var(--r, 0deg) + 6deg)); } }
+.genre--fantasia .book-detail-doodle { animation-name: genre-sparkle; }
+@keyframes genre-sparkle { 0%,100% { transform: translateY(0) scale(1) rotate(var(--r, 0deg)); opacity: .12; } 50% { transform: translateY(-10px) scale(1.18) rotate(calc(var(--r, 0deg) + 10deg)); opacity: .26; } }
+.genre--romance .book-detail-doodle { animation-name: genre-heartbeat; }
+@keyframes genre-heartbeat { 0%,100% { transform: scale(1) rotate(var(--r, 0deg)); } 15% { transform: scale(1.18) rotate(calc(var(--r, 0deg) - 6deg)); } 30% { transform: scale(1) rotate(var(--r, 0deg)); } 45% { transform: scale(1.12) rotate(calc(var(--r, 0deg) + 6deg)); } }
+.genre--misterio .book-detail-doodle { animation-name: genre-sway; opacity: .1; }
+@keyframes genre-sway { 0%,100% { transform: translate(0,0) rotate(var(--r, 0deg)); opacity: .08; } 50% { transform: translate(10px,-6px) rotate(calc(var(--r, 0deg) + 12deg)); opacity: .18; } }
+.genre--ciencia-ficcion .book-detail-doodle { animation-name: genre-orbit; }
+@keyframes genre-orbit { 0% { transform: rotate(var(--r, 0deg)) translateY(0); } 25% { transform: rotate(calc(var(--r, 0deg) + 8deg)) translate(8px,-8px); } 50% { transform: rotate(calc(var(--r, 0deg) - 4deg)) translate(0,-14px); } 75% { transform: rotate(calc(var(--r, 0deg) + 6deg)) translate(-8px,-6px); } 100% { transform: rotate(var(--r, 0deg)) translateY(0); } }
+.genre--drama .book-detail-doodle { animation-name: genre-drift; }
+@keyframes genre-drift { 0%,100% { transform: translateX(0) rotate(var(--r, 0deg)); } 50% { transform: translateX(18px) rotate(calc(var(--r, 0deg) + 4deg)); } }
+.genre--thriller .book-detail-doodle { animation-name: genre-jolt; }
+@keyframes genre-jolt { 0%,88%,100% { transform: translate(0,0) rotate(var(--r, 0deg)); opacity: .12; } 90% { transform: translate(-4px,2px) rotate(calc(var(--r, 0deg) - 8deg)); opacity: .28; } 94% { transform: translate(4px,-2px) rotate(calc(var(--r, 0deg) + 8deg)); opacity: .2; } }
+.genre--terror .book-detail-doodle { animation-name: genre-flicker; }
+@keyframes genre-flicker { 0%,100% { transform: translateY(0) rotate(var(--r, 0deg)); opacity: .1; } 40% { opacity: .2; } 50% { transform: translateY(-6px) rotate(calc(var(--r, 0deg) + 5deg)); opacity: .04; } 60% { opacity: .22; } }
+.genre--juvenil .book-detail-doodle { animation-name: genre-bounce; }
+@keyframes genre-bounce { 0%,100% { transform: translateY(0) rotate(var(--r, 0deg)); } 40% { transform: translateY(-18px) rotate(calc(var(--r, 0deg) + 10deg)); } 60% { transform: translateY(-6px) rotate(calc(var(--r, 0deg) - 6deg)); } }
+.genre--historica .book-detail-doodle { animation-name: genre-slowturn; animation-duration: 14s; }
+@keyframes genre-slowturn { 0%,100% { transform: rotate(var(--r, 0deg)) scale(1); } 50% { transform: rotate(calc(var(--r, 0deg) + 18deg)) scale(1.06); } }
+.genre--no-ficcion .book-detail-doodle { animation-name: genre-breathe; }
+@keyframes genre-breathe { 0%,100% { transform: scale(1) rotate(var(--r, 0deg)); opacity: .1; } 50% { transform: scale(1.12) rotate(calc(var(--r, 0deg) + 4deg)); opacity: .2; } }
 
 @media (max-width: 650px) {
   .book-detail-grid { grid-template-columns: minmax(0, 1fr); }
