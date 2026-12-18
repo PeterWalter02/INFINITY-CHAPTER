@@ -1,4 +1,4 @@
-export const genreIcons = ["sparkles", "heart", "key", "orbit", "waves", "bolt", "moon", "sun", "arch", "leaf", "book"] as const;
+export const genreIcons = ["sparkles", "heart", "key", "orbit", "waves", "bolt", "moon", "sun", "arch", "leaf", "book", "comedia", "teatral", "poetico"] as const;
 export type GenreIcon = (typeof genreIcons)[number];
 
 export const genreTones = ["sage", "rose", "slate", "lilac", "blue", "sand", "wine", "sunshine", "clay", "mint"] as const;
