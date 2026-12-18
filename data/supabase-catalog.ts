@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { httpsUrl, readingStoreKeys, readingStores, readingUrl, type CatalogBook, type ReadingLinks } from "./catalog";
+import { httpsUrl, readingStoreKeys, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type ReadingLinks } from "./catalog";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -75,15 +75,15 @@ export async function persistBook(book: CatalogBook, coverFile: File | null) {
   if (book.rating !== undefined && (!Number.isFinite(book.rating) || book.rating < 1 || book.rating > 5)) {
     throw new Error("Introduce una puntuación entre 1 y 5.");
   }
-  const source = book.ratingSourceUrl?.trim();
-  if (source && (book.rating === undefined || !httpsUrl(source))) {
-    throw new Error("El enlace de la fuente debe ser HTTPS y acompañar a una puntuación.");
+  const source = withBookLinkScheme(book.ratingSourceUrl ?? "");
+  if (source && !httpsUrl(source)) {
+    throw new Error("Introduce un enlace HTTPS válido en «Enlace a la fuente».");
   }
   const links: ReadingLinks = {};
   for (const key of readingStoreKeys) {
-    const value = book.readingLinks?.[key]?.trim();
+    const value = withBookLinkScheme(book.readingLinks?.[key] ?? "");
     if (!value) continue;
-    if (!readingUrl(key, value)) throw new Error(`Comprueba el enlace HTTPS de ${readingStores[key].name} y su dominio.`);
+    if (!readingUrl(key, value)) throw new Error(`El enlace de ${readingStores[key].name} debe usar HTTPS y apuntar a ${readingStores[key].domain}.`);
     links[key] = value;
   }
 

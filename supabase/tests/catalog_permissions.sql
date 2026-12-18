@@ -21,7 +21,10 @@ begin
   insert into public.books (id, title, author, genre, tone, cover_image, synopsis, rating, reading_links)
     values (book_id, 'Libro de prueba', 'Autoría de prueba', 'fantasia', 'sage', cover, 'Sinopsis de prueba.', 4.25,
       '{"kindle":"https://www.amazon.es/s?i=digital-text&k=libro"}');
-  update public.books set featured = true, rating_source_url = 'https://www.goodreads.com/book/show/5907' where id = book_id;
+  update public.books set featured = true, rating = null,
+    rating_source_url = 'https://www.goodreads.com/book/show/5907?from_search=true',
+    reading_links = '{"fnac":"https://www.fnac.es/a1234","kindle":"https://www.amazon.es/s?i=digital-text&k=libro"}'
+    where id = book_id;
   if not found then raise exception 'An editor could not update a book'; end if;
   begin
     update public.books set rating = 5.01 where id = book_id;
@@ -70,8 +73,9 @@ reset request.jwt.claim.sub;
 do $$
 begin
   if not exists (select 1 from public.books where id = 'b0000000-0000-4000-8000-000000000001' and featured
-    and synopsis = 'Sinopsis de prueba.' and rating = 4.25 and rating_source_url = 'https://www.goodreads.com/book/show/5907'
-    and reading_links ? 'kindle') then
+    and synopsis = 'Sinopsis de prueba.' and rating is null
+    and rating_source_url = 'https://www.goodreads.com/book/show/5907?from_search=true'
+    and reading_links->>'fnac' = 'https://www.fnac.es/a1234' and reading_links ? 'kindle') then
     raise exception 'The saved public book details were not visible to anonymous readers';
   end if;
   begin
@@ -95,6 +99,11 @@ declare
   book_id constant uuid := 'b0000000-0000-4000-8000-000000000001';
   deleted_id uuid;
 begin
+  update public.books set rating = 4.25, rating_source_url = null, reading_links = '{}' where id = book_id;
+  if not exists (select 1 from public.books where id = book_id and rating = 4.25
+    and rating_source_url is null and reading_links = '{}'::jsonb) then
+    raise exception 'An editor could not clear the saved links';
+  end if;
   delete from public.books where id = book_id returning id into deleted_id;
   if deleted_id is distinct from book_id then raise exception 'An editor could not delete a book'; end if;
 end;

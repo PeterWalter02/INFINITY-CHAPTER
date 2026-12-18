@@ -182,16 +182,13 @@ export function BookAdmin() {
                 </div>
                 <label>Sinopsis <textarea rows={5} maxLength={2500} value={draft.synopsis ?? ""} onChange={(event) => setDraft({ ...draft, synopsis: event.target.value })} /></label>
                 <label>Puntuación (opcional)
-                  <input type="number" min="1" max="5" step="0.01" value={rating} placeholder="De 1 a 5" onChange={(event) => {
-                    setRating(event.target.value);
-                    if (!event.target.value) setDraft((current) => ({ ...current, ratingSourceUrl: undefined }));
-                  }} />
+                  <input type="number" min="1" max="5" step="0.01" value={rating} placeholder="De 1 a 5" onChange={(event) => setRating(event.target.value)} />
                 </label>
                 <label>Enlace a la fuente (opcional)
-                  <input type="url" maxLength={2048} value={draft.ratingSourceUrl ?? ""} placeholder="https://…" disabled={!rating}
+                  <input type="text" inputMode="url" maxLength={2048} value={draft.ratingSourceUrl ?? ""} placeholder="www.goodreads.com/book/show/…"
                     aria-describedby="admin-rating-help" onChange={(event) => setDraft({ ...draft, ratingSourceUrl: event.target.value })} />
                 </label>
-                <p className="admin-help" id="admin-rating-help">Cita la página donde aparece la nota. Sin enlace se mostrará como valoración editorial.</p>
+                <p className="admin-help" id="admin-rating-help">Pega un enlace de Goodreads u otra web de reseñas. Puedes guardarlo aunque dejes la puntuación en blanco.</p>
                 <label className="admin-checkbox">
                   <input type="checkbox" checked={!!draft.featured} onChange={(event) => setDraft({ ...draft, featured: event.target.checked })} />
                   Mostrar en libros destacados
@@ -224,13 +221,13 @@ export function BookAdmin() {
             </div>
             <fieldset className="admin-fields admin-reading" disabled={busy !== null} aria-describedby="admin-reading-help">
               <legend>Dónde leer</legend>
-              <p className="admin-help" id="admin-reading-help">Pega enlaces HTTPS a una edición o al buscador de cada tienda. Deja en blanco las opciones que no quieras mostrar.</p>
+              <p className="admin-help" id="admin-reading-help">Pega el enlace de una edición o del buscador de cada tienda, con o sin «https://». Deja en blanco las opciones que no quieras mostrar.</p>
               <div className="admin-field-row">
                 {readingStoreKeys.map((key) => {
                   const store = readingStores[key];
                   return (
                     <label key={key}>{store.name} ({store.format.toLowerCase()})
-                      <input type="url" value={draft.readingLinks?.[key] ?? ""} maxLength={2048} placeholder={`https://www.${store.domain}/…`}
+                      <input type="text" inputMode="url" value={draft.readingLinks?.[key] ?? ""} maxLength={2048} placeholder={`https://www.${store.domain}/…`}
                         onChange={(event) => setDraft({ ...draft, readingLinks: { ...draft.readingLinks, [key]: event.target.value } })} />
                     </label>
                   );

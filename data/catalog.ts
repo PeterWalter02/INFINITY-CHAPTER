@@ -42,6 +42,11 @@ export type ReadingStore = keyof typeof readingStores;
 export type ReadingLinks = Partial<Record<ReadingStore, string>>;
 export const readingStoreKeys = Object.keys(readingStores) as ReadingStore[];
 
+export function withBookLinkScheme(value: string) {
+  const text = value.trim();
+  return text ? `https://${text.replace(/^(?:https:)?\/\//i, "")}` : "";
+}
+
 export function httpsUrl(value: string) {
   const text = value.trim();
   if (text.length > 2048 || !/^https:\/\/[a-zA-Z\d][a-zA-Z\d.-]*\.[a-zA-Z]{2,}(?:[/?#][^\s\\]*)?$/.test(text)) return;

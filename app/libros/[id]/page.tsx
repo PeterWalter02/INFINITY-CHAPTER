@@ -40,6 +40,8 @@ export default async function BookPage({ params }: Props) {
   const genre = getGenre(book.genre);
   const score = book.rating;
   const source = book.ratingSourceUrl ? httpsUrl(book.ratingSourceUrl) : undefined;
+  const sourceDomain = source?.hostname.replace(/^www\./, "");
+  const sourceName = sourceDomain === "goodreads.com" ? "Goodreads" : sourceDomain;
   const links = readingStoreKeys.flatMap((key) => {
     const url = readingUrl(key, book.readingLinks?.[key] ?? "");
     return url ? [{ key, url, ...readingStores[key] }] : [];
@@ -54,20 +56,24 @@ export default async function BookPage({ params }: Props) {
           <p className={`book-detail-genre tone--${genre.tone}`}><Icon name={genre.icon} /> {genre.name}</p>
           <h1 className="section-title">{book.title}</h1>
           <p className="book-detail-author">{book.author}</p>
-          {score !== undefined ? (
+          {score !== undefined || source ? (
             <div className="book-detail-rating">
-              <span className="book-stars" aria-hidden="true">
-                {Array.from({ length: 5 }, (_, i) => (
-                  <span key={i} className="book-star">
-                    <Icon name="star" />
-                    <span className="book-star-fill" style={{ width: `${Math.min(1, Math.max(0, score - i)) * 100}%` }}><Icon name="star" /></span>
+              {score !== undefined && (
+                <>
+                  <span className="book-stars" aria-hidden="true">
+                    {Array.from({ length: 5 }, (_, i) => (
+                      <span key={i} className="book-star">
+                        <Icon name="star" />
+                        <span className="book-star-fill" style={{ width: `${Math.min(1, Math.max(0, score - i)) * 100}%` }}><Icon name="star" /></span>
+                      </span>
+                    ))}
                   </span>
-                ))}
-              </span>
-              <strong><span className="sr-only">Puntuación: </span>{ratingFormat.format(score)} de 5</strong>
+                  <strong><span className="sr-only">Puntuación: </span>{ratingFormat.format(score)} de 5</strong>
+                </>
+              )}
               {source ? (
                 <a className="book-rating-source" href={source.href} target="_blank" rel="noopener noreferrer">
-                  Fuente: {source.hostname.replace(/^www\./, "") === "goodreads.com" ? "Goodreads" : source.hostname.replace(/^www\./, "")}
+                  {score === undefined ? "Ver valoraciones en " : "Fuente: "}{sourceName}
                   <Icon name="northEast" /><span className="sr-only"> (se abre en otra pestaña)</span>
                 </a>
               ) : <span className="book-rating-source">Valoración editorial</span>}
