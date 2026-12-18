@@ -10,7 +10,7 @@ export function EditBookLink({ bookId }: { bookId: string }) {
 
   return (
     <Link className="primary-button" href={{ pathname: "/admin", query: { libro: bookId } }}>
-      <Icon name="edit" /> Editar este libro
+      <Icon name="edit" /> Editar libro
     </Link>
   );
 }

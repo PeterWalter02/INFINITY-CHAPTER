@@ -3,7 +3,11 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { bookHref, coverTones, genreIcons, genreTones, getGenre, readingStoreKeys, readingStores, type CatalogBook, type CoverTone, type Genre, type GenreIcon, type GenreTone } from "../data/catalog";
-import { coverExtension, coverExtensions, maxCoverSize } from "../data/supabase-catalog";
+import { coverExtension, coverExtensions, maxCoverSize } from "../data/book-cover-files";
+import { openLibraryCover, requestBookLookup, type BookLookupResult, type LookupMetadata } from "../data/book-lookup";
+import { DuplicateBookIsbnError } from "../data/supabase-catalog";
+import { AdminBookLookup } from "./admin-book-lookup";
+import { useAuth } from "./auth-provider";
 import { BookCover } from "./book-cover";
 import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
@@ -42,7 +46,7 @@ const toneLabels: Record<GenreTone, string> = {
   mint: "Menta",
 };
 
-async function readCover(file: File): Promise<string> {
+async function validateCover(file: File) {
   if (!coverExtension(file.type)) throw new Error("Elige una imagen JPG, PNG o WebP.");
   if (file.size > maxCoverSize) throw new Error("La imagen no puede superar los 5 MB.");
 
@@ -52,7 +56,10 @@ async function readCover(file: File): Promise<string> {
   } catch {
     throw new Error("No se pudo abrir la imagen. Prueba con otro archivo.");
   }
+}
 
+async function readCover(file: File): Promise<string> {
+  await validateCover(file);
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
@@ -70,12 +77,24 @@ function newBook(genreId: string, availableGenres: readonly Genre[]): CatalogBoo
   return { id: "", title: "", author: "", genre: genre.id, tone: genre.defaultCoverTone };
 }
 
+async function copyCover(id: number, token?: string) {
+  const response = await fetch(`/api/admin/book-cover?id=${id}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+  if (!response.ok) {
+    const { error } = await response.json().catch(() => ({}));
+    throw new Error(error || "No se pudo copiar la portada. Puedes reintentar o subir otra imagen.");
+  }
+  const blob = await response.blob();
+  const file = new File([blob], `open-library-${id}`, { type: blob.type });
+  await validateCover(file);
+  return file;
+}
+
 function bookEditor(book: CatalogBook) {
   return { original: book, draft: book, rating: book.rating?.toString() ?? "" };
 }
 
 function hasBookChanges({ original, draft, rating }: ReturnType<typeof bookEditor>) {
-  const fields = ["title", "author", "genre", "tone", "synopsis", "ratingSourceUrl", "coverImage", "coverPath"] as const;
+  const fields = ["title", "author", "genre", "tone", "synopsis", "ratingSourceUrl", "coverImage", "coverPath", "isbn", "publisher", "publicationYear", "pageCount", "language"] as const;
   return fields.some((field) => (draft[field] ?? "") !== (original[field] ?? ""))
     || rating !== (original.rating?.toString() ?? "")
     || !!draft.featured !== !!original.featured
@@ -88,12 +107,15 @@ function normalizeSearch(value: string) {
 
 export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
   const { books, genres, status, refresh, saveBook, deleteBook, saveGenre, deleteGenre } = useCatalog();
+  const { session } = useAuth();
   const [section, setSection] = useState<AdminSection>("books");
   const [bookSearch, setBookSearch] = useState("");
   const [genreFilter, setGenreFilter] = useState("");
   const [editor, setEditor] = useState<ReturnType<typeof bookEditor>>();
   const [coverFile, setCoverFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState<"image" | "save" | "delete" | null>(null);
+  const [lookupCover, setLookupCover] = useState<number>();
+  const [duplicate, setDuplicate] = useState<CatalogBook>();
+  const [busy, setBusy] = useState<"import" | "image" | "save" | "delete" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [genreDraft, setGenreDraft] = useState(emptyGenre);
@@ -117,7 +139,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
     const text = normalizeSearch(`${book.title} ${book.author}`);
     return terms.every((term) => text.includes(term));
   });
-  const selectedBook = books.find((book) => book.id === draft.id);
+  const selectedBook = activeEditor?.original.id ? (books.find((book) => book.id === draft.id) ?? activeEditor.original) : undefined;
 
   useEffect(() => {
     if (section !== "books" || status !== "ready" || !requestedBook || focusedEditor.current) return;
@@ -148,15 +170,21 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
 
   function setDraft(book: CatalogBook) {
     if (activeEditor) setEditor({ ...activeEditor, draft: book });
+    if (book.isbn !== draft.isbn && duplicate) {
+      setDuplicate(undefined);
+      setError("");
+    }
   }
 
   function canDiscardChanges() {
     return !dirty || window.confirm("Hay cambios sin guardar en la ficha. ¿Quieres descartarlos?");
   }
 
-  function resetEditor(book: CatalogBook) {
-    setEditor(bookEditor(book));
+  function resetEditor(book: CatalogBook, original = book) {
+    setEditor({ ...bookEditor(book), original });
     setCoverFile(null);
+    setLookupCover(undefined);
+    setDuplicate(undefined);
     setError("");
     setNotice("");
   }
@@ -171,6 +199,34 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
     requestAnimationFrame(() => editorHeading.current?.focus());
   }
 
+  async function openLookupResult(result: BookLookupResult) {
+    if (busy || !canDiscardChanges()) return;
+    setBusy("import");
+    setNotice("Cargando la ficha de Open Library…");
+    let details: LookupMetadata = {};
+    let incomplete = false;
+    try {
+      const params = new URLSearchParams({ work: result.workId });
+      if (result.editionId) params.set("edition", result.editionId);
+      details = await requestBookLookup<LookupMetadata>(params, session?.access_token);
+    } catch {
+      incomplete = true;
+    }
+    const data = { ...result, ...details };
+    const imported: CatalogBook = {
+      id: "", genre: "", tone: "ink", title: data.title ?? "", author: data.author ?? "",
+      isbn: result.isbn ?? data.isbn, publisher: data.publisher, publicationYear: data.publicationYear,
+      pageCount: data.pageCount, language: data.language, synopsis: data.synopsis,
+      coverImage: data.coverId ? openLibraryCover(data.coverId) : undefined,
+    };
+    resetEditor(imported, newBook("", []));
+    setLookupCover(data.coverId);
+    setNotice(incomplete ? "Solo se pudieron cargar los datos de la búsqueda. Puedes completar la ficha a mano."
+      : "Datos de Open Library listos para revisar. Elige un género antes de guardar.");
+    setBusy(null);
+    requestAnimationFrame(() => editorHeading.current?.focus());
+  }
+
   async function loadCover(file: File) {
     setError("");
     setNotice("");
@@ -179,6 +235,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
       const coverImage = await readCover(file);
       setDraft({ ...draft, coverImage });
       setCoverFile(file);
+      setLookupCover(undefined);
       setNotice("Imagen lista para previsualizar. Guarda el libro para aplicar el cambio.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo leer el archivo de portada.");
@@ -192,6 +249,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
     if (busy || !activeEditor) return;
     setError("");
     setNotice("");
+    setDuplicate(undefined);
     const title = draft.title.trim();
     const author = draft.author.trim();
     if (!title || !author) {
@@ -201,10 +259,13 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
 
     setBusy("save");
     try {
-      const book = await saveBook({ ...draft, title, author, rating: rating === "" ? undefined : Number(rating) }, coverFile);
+      const pendingCover = lookupCover;
+      const book = await saveBook({ ...draft, title, author, rating: rating === "" ? undefined : Number(rating) },
+        coverFile ?? (pendingCover ? () => copyCover(pendingCover, session?.access_token) : null));
       resetEditor(book);
       setNotice(`«${book.title}» se ha guardado en el catálogo compartido.`);
     } catch (reason) {
+      if (reason instanceof DuplicateBookIsbnError) setDuplicate(reason.book);
       setError(reason instanceof Error ? reason.message : "No se pudo guardar el libro.");
     } finally {
       setBusy(null);
@@ -297,6 +358,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
       {status === "ready" && (
         <div className="admin-workspace" id="admin-section-books" role="tabpanel" aria-labelledby="admin-tab-books" hidden={section !== "books"} tabIndex={0}>
           {missingBook && <p className="admin-error" role="alert">El libro del enlace ya no está en el catálogo. Puedes elegir otro en la estantería.</p>}
+          <AdminBookLookup token={session?.access_token} disabled={busy !== null} onChoose={(result) => void openLookupResult(result)} />
           <section className="admin-panel" aria-labelledby="admin-library">
             <div className="admin-library-heading">
               <h2 id="admin-library">La estantería</h2>
@@ -328,6 +390,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
                     <div className="admin-book-info">
                       <h3>{book.title}</h3>
                       <p>{book.author}</p>
+                      <p className="admin-book-genre">{getGenre(book.genre, genres).name}</p>
                       <button className="text-action admin-book-edit" type="button" aria-label={`Editar ${book.title}, de ${book.author}`} aria-controls={activeEditor ? "admin-book-form" : undefined}
                         disabled={busy !== null} onClick={() => openEditor(book)}>Editar</button>
                     </div>
@@ -340,6 +403,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
           {!activeEditor && <p className="admin-panel admin-editor-empty">Elige un libro de la estantería o pulsa «Nuevo libro» para abrir una ficha.</p>}
           {activeEditor && <form className="admin-panel" id="admin-book-form" aria-labelledby="admin-editor" onSubmit={submit}>
             <h2 id="admin-editor" ref={editorHeading} tabIndex={-1}>{draft.id ? "Editar libro" : "Nuevo libro"}</h2>
+            {draft.id && <p className="admin-editor-context">Libro del catálogo: {activeEditor.original.title}</p>}
             <div className="admin-editor-grid">
               <fieldset className="admin-fields" disabled={busy !== null}>
                 <label>Título<input value={draft.title} maxLength={140} required onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></label>
@@ -366,6 +430,13 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
                     </select>
                     {!draft.id && <p className="admin-help" id="admin-tone-help">Se propone según el género. Puedes cambiarlo.</p>}
                   </div>
+                </div>
+                <div className="admin-field-row">
+                  <label>ISBN (opcional)<input value={draft.isbn ?? ""} maxLength={32} placeholder="ISBN-10 o ISBN-13" onChange={(event) => setDraft({ ...draft, isbn: event.target.value })} /></label>
+                  <label>Editorial<input value={draft.publisher ?? ""} maxLength={200} onChange={(event) => setDraft({ ...draft, publisher: event.target.value })} /></label>
+                  <label>Año de publicación<input type="number" min="1" max="9999" step="1" value={draft.publicationYear ?? ""} onChange={(event) => setDraft({ ...draft, publicationYear: event.target.value === "" ? undefined : event.target.valueAsNumber })} /></label>
+                  <label>Páginas<input type="number" min="1" max="1000000" step="1" value={draft.pageCount ?? ""} onChange={(event) => setDraft({ ...draft, pageCount: event.target.value === "" ? undefined : event.target.valueAsNumber })} /></label>
+                  <label>Idioma<input value={draft.language ?? ""} maxLength={60} onChange={(event) => setDraft({ ...draft, language: event.target.value })} /></label>
                 </div>
                 <label>Sinopsis <textarea rows={5} maxLength={2500} value={draft.synopsis ?? ""} onChange={(event) => setDraft({ ...draft, synopsis: event.target.value })} /></label>
                 <label>Puntuación (opcional)
@@ -394,6 +465,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
                     <button className="text-action" type="button" onClick={() => {
                       setDraft({ ...draft, coverImage: undefined, coverPath: undefined });
                       setCoverFile(null);
+                      setLookupCover(undefined);
                       setError("");
                       setNotice("Se mostrará la portada ilustrada al guardar.");
                     }}><Icon name="close" /> Quitar imagen</button>
@@ -434,6 +506,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
               <p role="status">{busy === "image" ? "Preparando la imagen…" : busy === "save" ? "Guardando el libro…" : busy === "delete" ? "Eliminando el libro…" : notice}</p>
             </div>
             {error && <p className="admin-error" role="alert">{error}</p>}
+            {duplicate && <button className="text-action" type="button" disabled={busy !== null} onClick={() => openEditor(duplicate)}><Icon name="edit" /> Editar libro existente</button>}
           </form>}
         </div>
       )}

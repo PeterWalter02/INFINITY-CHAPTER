@@ -18,3 +18,11 @@ export function normalizeIsbn(value: string) {
     return prefix + isbn13Digit(prefix);
   }
 }
+
+export function legacyIsbn(isbn: string) {
+  if (!isbn.startsWith("978")) return;
+  const prefix = isbn.slice(3, 12);
+  const sum = Array.from(prefix).reduce((total, digit, index) => total + Number(digit) * (10 - index), 0);
+  const digit = (11 - sum % 11) % 11;
+  return prefix + (digit === 10 ? "X" : String(digit));
+}

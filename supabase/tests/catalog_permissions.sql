@@ -22,9 +22,23 @@ begin
   update public.genres set name = 'Género actualizado' where id = 'genero-prueba';
   if not found then raise exception 'An editor could not rename a genre'; end if;
   insert into storage.objects (bucket_id, name) values ('book-covers', cover);
-  insert into public.books (id, title, author, genre, tone, cover_image, synopsis, rating, reading_links)
+  insert into public.books (id, title, author, genre, tone, cover_image, synopsis, rating, reading_links, isbn, publisher, publication_year, page_count, language)
     values (book_id, 'Libro de prueba', 'Autoría de prueba', 'genero-prueba', 'sage', cover, 'Sinopsis de prueba.', 4.25,
-      '{"kindle":"https://www.amazon.es/s?i=digital-text&k=libro"}');
+      '{"kindle":"https://www.amazon.es/s?i=digital-text&k=libro"}', '9780000000002', 'Editorial de prueba', 2025, 245, 'spa');
+  begin
+    insert into public.books (title, author, genre, isbn) values ('Duplicado', 'Prueba', 'genero-prueba', '9780000000002');
+    raise exception 'A duplicate ISBN was accepted';
+  exception when unique_violation then null;
+  end;
+  begin
+    update public.books set isbn = '' where id = book_id;
+    raise exception 'A blank ISBN was accepted instead of NULL';
+  exception when check_violation then null;
+  end;
+  insert into public.books (id, title, author, genre) values
+    ('b0000000-0000-4000-8000-000000000011', 'Sin ISBN 1', 'Prueba', 'genero-prueba'),
+    ('b0000000-0000-4000-8000-000000000012', 'Sin ISBN 2', 'Prueba', 'genero-prueba');
+  delete from public.books where id in ('b0000000-0000-4000-8000-000000000011', 'b0000000-0000-4000-8000-000000000012');
   begin
     update public.books set genre = 'inexistente' where id = book_id;
     raise exception 'A missing genre was accepted';
@@ -35,7 +49,7 @@ begin
     raise exception 'A genre with books was deleted';
   exception when foreign_key_violation then null;
   end;
-  update public.books set featured = true, rating = null,
+  update public.books set featured = true, rating = null, page_count = 246,
     rating_source_url = 'https://www.goodreads.com/book/show/5907?from_search=true',
     reading_links = '{"fnac":"https://www.fnac.es/a1234","kindle":"https://www.amazon.es/s?i=digital-text&k=libro"}'
     where id = book_id;
@@ -98,6 +112,7 @@ do $$
 begin
   if not exists (select 1 from public.books where id = 'b0000000-0000-4000-8000-000000000001' and featured
     and synopsis = 'Sinopsis de prueba.' and rating is null
+    and isbn = '9780000000002' and publisher = 'Editorial de prueba' and publication_year = 2025 and page_count = 246 and language = 'spa'
     and rating_source_url = 'https://www.goodreads.com/book/show/5907?from_search=true'
     and reading_links->>'fnac' = 'https://www.fnac.es/a1234' and reading_links ? 'kindle') then
     raise exception 'The saved public book details were not visible to anonymous readers';

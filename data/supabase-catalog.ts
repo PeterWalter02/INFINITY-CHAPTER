@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { coverTones, genreIcons, genreTones, httpsUrl, readingStoreKeys, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type Genre, type ReadingLinks } from "./catalog";
 import { normalizeIsbn } from "./isbn";
+import { coverExtension, maxCoverSize } from "./book-cover-files";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -11,13 +12,6 @@ const coverBucket = "book-covers";
 const bookColumns = "id,title,author,genre,tone,rating,featured,cover_image,editorial_key,synopsis,rating_source_url,reading_links,isbn,publisher,publication_year,page_count,language";
 const genreColumns = "id,name,icon,tone,default_cover_tone";
 const pageSize = 100;
-
-export const coverExtensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
-export const maxCoverSize = 5 * 1024 * 1024;
-
-export function coverExtension(type: string) {
-  return Object.hasOwn(coverExtensions, type) ? coverExtensions[type as keyof typeof coverExtensions] : undefined;
-}
 
 function client() {
   if (!supabase) throw new Error("Falta configurar la conexión con Supabase.");
