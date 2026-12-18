@@ -8,6 +8,7 @@
 .book-detail-genre { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid color-mix(in srgb, var(--tone-ink) 24%, transparent); border-radius: 999px; background: var(--tone); color: var(--tone-ink); font-size: .8rem; font-weight: 800; }
 .book-detail-genre svg { width: 17px; height: 17px; flex: none; }
 .book-detail-author { color: var(--muted); font: 500 clamp(1.3rem, 2.5vw, 1.75rem)/1.35 var(--font-editorial); }
+.book-detail-edition { margin-block-start: 5px; color: var(--muted); font-size: .88rem; }
 .book-detail-rating { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-block-start: 14px; font-size: .88rem; }
 .book-stars { display: inline-flex; align-items: center; gap: 3px; color: var(--gold); }
 .book-star { position: relative; display: block; }

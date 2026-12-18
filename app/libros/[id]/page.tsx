@@ -41,6 +41,11 @@ export default async function BookPage({ params }: Props) {
   }
   if (!book) notFound();
   const genre = getGenre(book.genre, storedGenre ? [storedGenre] : []);
+  const editionDetails = [
+    book.publicationYear !== undefined ? `Publicado en ${book.publicationYear}` : undefined,
+    book.publisher ? `Editorial: ${book.publisher}` : undefined,
+    book.pageCount !== undefined ? `${book.pageCount.toLocaleString("es-ES")} ${book.pageCount === 1 ? "página" : "páginas"}` : undefined,
+  ].filter(Boolean).join(" · ");
   const score = book.rating;
   const source = book.ratingSourceUrl ? httpsUrl(book.ratingSourceUrl) : undefined;
   const sourceDomain = source?.hostname.replace(/^www\./, "");
@@ -61,6 +66,7 @@ export default async function BookPage({ params }: Props) {
           <p className={`book-detail-genre tone--${genre.tone}`}><Icon name={genre.icon} /> {genre.name}</p>
           <h1 className="section-title">{book.title}</h1>
           <p className="book-detail-author">{book.author}</p>
+          {editionDetails && <p className="book-detail-edition">{editionDetails}</p>}
           {score !== undefined || source ? (
             <div className="book-detail-rating">
               {score !== undefined && (
