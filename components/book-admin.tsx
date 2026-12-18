@@ -31,6 +31,9 @@ const iconLabels: Record<GenreIcon, string> = {
   arch: "Arco",
   leaf: "Hoja",
   book: "Libro",
+  comedia: "Comedia",
+  teatral: "Teatral",
+  poetico: "Poético",
 };
 
 const toneLabels: Record<GenreTone, string> = {
