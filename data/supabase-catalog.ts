@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { coverTones, genreIcons, genreTones, httpsUrl, readingStoreKeys, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type Genre, type ReadingLinks } from "./catalog";
+import { normalizeIsbn } from "./isbn";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -7,7 +8,7 @@ const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.en
 export const supabase = url && publicKey ? createClient(url, publicKey) : null;
 
 const coverBucket = "book-covers";
-const bookColumns = "id,title,author,genre,tone,rating,featured,cover_image,editorial_key,synopsis,rating_source_url,reading_links";
+const bookColumns = "id,title,author,genre,tone,rating,featured,cover_image,editorial_key,synopsis,rating_source_url,reading_links,isbn,publisher,publication_year,page_count,language";
 const genreColumns = "id,name,icon,tone,default_cover_tone";
 const pageSize = 100;
 
@@ -31,13 +32,23 @@ type BookRow = Pick<CatalogBook, "id" | "title" | "author" | "genre" | "tone"> &
   synopsis?: string | null;
   rating_source_url?: string | null;
   reading_links?: ReadingLinks;
+  isbn?: string | null;
+  publisher?: string | null;
+  publication_year?: number | null;
+  page_count?: number | null;
+  language?: string | null;
 };
 
 function toBook(row: BookRow): CatalogBook {
-  const { cover_image, editorial_key, rating, synopsis, rating_source_url, reading_links, ...book } = row;
+  const { cover_image, editorial_key, rating, synopsis, rating_source_url, reading_links, isbn, publisher, publication_year, page_count, language, ...book } = row;
   return {
     ...book,
     synopsis: synopsis ?? undefined,
+    isbn: isbn ?? undefined,
+    publisher: publisher ?? undefined,
+    publicationYear: publication_year ?? undefined,
+    pageCount: page_count ?? undefined,
+    language: language ?? undefined,
     rating: rating ?? undefined,
     ratingSourceUrl: rating_source_url ?? undefined,
     readingLinks: reading_links,
@@ -129,11 +140,38 @@ export async function findPublicBook(id: string) {
   return data ? toBook(data) : null;
 }
 
-export async function persistBook(book: CatalogBook, coverFile: File | null) {
+export class DuplicateBookIsbnError extends Error {
+  constructor(readonly book: CatalogBook) {
+    super(`El ISBN ya pertenece a «${book.title}». Puedes abrir esa ficha para editarla.`);
+  }
+}
+
+export type BookCoverUpload = File | (() => Promise<File>) | null;
+
+async function checkDuplicateIsbn(isbn: string, currentId: string) {
+  const { data, error } = await client().from("books").select(bookColumns).eq("isbn", isbn).maybeSingle();
+  if (error) throw new Error("No se pudo comprobar el ISBN. Comprueba la conexión e inténtalo de nuevo.");
+  if (data && data.id !== currentId) throw new DuplicateBookIsbnError(toBook(data));
+}
+
+export async function persistBook(book: CatalogBook, cover: BookCoverUpload) {
   const db = client();
   await requireEditor(db);
 
   const synopsis = book.synopsis?.trim();
+  const rawIsbn = book.isbn?.trim();
+  const isbn = rawIsbn ? normalizeIsbn(rawIsbn) : undefined;
+  if (rawIsbn && !isbn) throw new Error("Introduce un ISBN-10 o ISBN-13 válido, o deja el campo vacío.");
+  const publisher = book.publisher?.trim();
+  const language = book.language?.trim();
+  if (publisher && publisher.length > 200) throw new Error("La editorial no puede superar los 200 caracteres.");
+  if (language && language.length > 60) throw new Error("El idioma no puede superar los 60 caracteres.");
+  if (book.publicationYear !== undefined && (!Number.isInteger(book.publicationYear) || book.publicationYear < 1 || book.publicationYear > 9999)) {
+    throw new Error("Introduce un año de publicación entre 1 y 9999.");
+  }
+  if (book.pageCount !== undefined && (!Number.isInteger(book.pageCount) || book.pageCount < 1 || book.pageCount > 1000000)) {
+    throw new Error("Introduce un número de páginas válido.");
+  }
   if (synopsis && synopsis.length > 2500) throw new Error("La sinopsis no puede superar los 2500 caracteres.");
   if (book.rating !== undefined && (!Number.isFinite(book.rating) || book.rating < 1 || book.rating > 5)) {
     throw new Error("Introduce una puntuación entre 1 y 5.");
@@ -150,7 +188,9 @@ export async function persistBook(book: CatalogBook, coverFile: File | null) {
     links[key] = value;
   }
 
+  if (isbn) await checkDuplicateIsbn(isbn, book.id);
   const id = book.id || crypto.randomUUID();
+  const coverFile = typeof cover === "function" ? await cover() : cover;
   let coverPath = book.coverPath ?? null;
   if (coverFile) {
     const extension = coverExtension(coverFile.type);
@@ -169,6 +209,11 @@ export async function persistBook(book: CatalogBook, coverFile: File | null) {
     tone: book.tone,
     featured: !!book.featured,
     synopsis: synopsis || null,
+    isbn: isbn ?? null,
+    publisher: publisher || null,
+    publication_year: book.publicationYear ?? null,
+    page_count: book.pageCount ?? null,
+    language: language || null,
     rating: book.rating ?? null,
     rating_source_url: source || null,
     reading_links: links,
@@ -177,6 +222,7 @@ export async function persistBook(book: CatalogBook, coverFile: File | null) {
   const table = db.from("books");
   const query = book.id ? table.update(values).eq("id", id) : table.insert({ id, ...values });
   const { data, error } = await query.select(bookColumns).single();
+  if (error?.code === "23505" && isbn) await checkDuplicateIsbn(isbn, book.id);
   if (error) throw new Error("No se pudo guardar el libro. Comprueba la conexión y que tu cuenta siga autorizada.");
   return toBook(data);
 }
