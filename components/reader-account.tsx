@@ -18,7 +18,7 @@ export function ReaderAccount({ mode }: { mode: "login" | "register" }) {
         : session === undefined ? <p className="account-message" role="status">Comprobando la sesión…</p>
         : session ? (
           <>
-            <ProfileEditor />
+            <ProfileEditor key={session.user.id} />
             <div className="account-details">
               {access === "admin" && <p>Cuenta administradora · <Link className="text-action" href="/admin">Abrir el catálogo de administración</Link></p>}
               {access === "reader" && <p>Cuenta lectora</p>}

@@ -26,10 +26,11 @@ export function validateUsername(value: string) {
   return username;
 }
 
-export async function loadProfile(session: Session): Promise<UserProfile> {
+export async function loadProfile(userId: string, signal: AbortSignal): Promise<UserProfile> {
   const { data, error } = await client().from(profileTable)
     .select("username, avatar_path")
-    .eq("user_id", session.user.id)
+    .eq("user_id", userId)
+    .abortSignal(signal)
     .maybeSingle();
   if (error) throw new Error("No se pudo cargar el perfil. Inténtalo de nuevo en unos momentos.");
   return { username: data?.username ?? null, avatarPath: data?.avatar_path ?? null };

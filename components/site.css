@@ -32,8 +32,9 @@
 .header-admin:hover, .header-admin[aria-current], .header-login:hover { background: var(--forest-light); }
 .header-login { text-align: center; line-height: 1.15; }
 .header-admin svg { width: 16px; height: 16px; flex: none; }
-.header-actions .profile-button { border-color: color-mix(in srgb, var(--forest) 36%, transparent); }
+.header-actions .profile-button { position: relative; overflow: hidden; border-color: color-mix(in srgb, var(--forest) 36%, transparent); }
 .profile-button:hover { border-color: var(--forest-light); }
+.header-avatar { object-fit: cover; }
 .header-actions .menu-button { display: none; }
 .profile-preview {
   position: absolute;

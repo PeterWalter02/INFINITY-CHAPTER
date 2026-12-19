@@ -1,40 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useAuth } from "./auth-provider";
 import { Icon } from "./icon";
-import { avatarUrl, loadProfile, saveProfile, validateUsername, type UserProfile } from "../data/user-profile";
-import { supabase } from "../data/supabase-catalog";
+import { avatarUrl, saveProfile, validateUsername } from "../data/user-profile";
 import { SignOutButton } from "./account-form";
 
 const fallbackName = "Lector";
 
 export function ProfileEditor() {
-  const { session } = useAuth();
-  const [profile, setProfile] = useState<UserProfile>({ username: null, avatarPath: null });
+  const { session, profile, updateProfile } = useAuth();
   const [preview, setPreview] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-
-  useEffect(() => {
-    if (!session || !supabase) return;
-    const controller = new AbortController();
-    void loadProfile(session).then((value) => {
-      if (!controller.signal.aborted) {
-        setProfile(value);
-        setLoading(false);
-      }
-    }).catch(() => {
-      if (!controller.signal.aborted) {
-        setError("No se pudo cargar el perfil. Recarga la página para intentarlo de nuevo.");
-        setLoading(false);
-      }
-    });
-    return () => controller.abort();
-  }, [session]);
 
   if (!session) return null;
 
@@ -58,8 +38,8 @@ export function ProfileEditor() {
     setNotice("");
     try {
       const username = validateUsername(String(new FormData(form).get("username") ?? ""));
-      const saved = await saveProfile(session, { username, avatarPath: profile.avatarPath }, file);
-      setProfile(saved);
+      const saved = await saveProfile(session, { username, avatarPath: profile?.avatarPath ?? null }, file);
+      updateProfile(saved);
       if (preview) URL.revokeObjectURL(preview);
       setPreview(null);
       if (avatar) avatar.value = "";
@@ -71,8 +51,11 @@ export function ProfileEditor() {
     }
   }
 
-  const image = preview ?? avatarUrl(profile.avatarPath);
-  const initials = (profile.username ?? fallbackName).slice(0, 1).toUpperCase();
+  const loading = profile === undefined;
+  const image = preview ?? avatarUrl(profile?.avatarPath ?? null);
+  const username = profile?.username;
+  const initials = (username ?? fallbackName).slice(0, 1).toUpperCase();
+  const message = error || (profile === null ? "No se pudo cargar el perfil. Recarga la página para intentarlo de nuevo." : "");
 
   return (
     <div className="profile-editor">
@@ -82,7 +65,7 @@ export function ProfileEditor() {
         </div>
         <div>
           <p className="eyebrow">TU IDENTIDAD LECTORA</p>
-          <h2 className="section-title">{profile.username ?? fallbackName}</h2>
+          <h2 className="section-title">{username ?? fallbackName}</h2>
           <p className="profile-email">{session.user.email}</p>
         </div>
       </div>
@@ -90,8 +73,8 @@ export function ProfileEditor() {
         <fieldset disabled={busy || loading}>
           <label className="profile-field">
             Nombre de usuario
-            <input name="username" key={profile.username ?? ""} type="text" minLength={3} maxLength={24} required
-              defaultValue={profile.username ?? ""} placeholder="Tu nombre lector" autoComplete="nickname" />
+            <input name="username" key={username ?? ""} type="text" minLength={3} maxLength={24} required
+              defaultValue={username ?? ""} placeholder="Tu nombre lector" autoComplete="nickname" />
             <small>De 3 a 24 caracteres. Letras, números, puntos, guiones y guiones bajos.</small>
           </label>
           <label className="profile-upload">
@@ -106,7 +89,7 @@ export function ProfileEditor() {
         </fieldset>
         {loading && <p className="account-message" role="status">Cargando tu perfil…</p>}
         {notice && <p className="account-message" role="status">{notice}</p>}
-        {error && <p className="account-message account-error" role="alert">{error}</p>}
+        {message && <p className="account-message account-error" role="alert">{message}</p>}
       </form>
     </div>
   );
