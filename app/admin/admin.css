@@ -48,6 +48,8 @@
 .admin-completion-selection li { padding-inline: 8px; border-radius: var(--radius-sm); background: var(--paper); }
 .admin-completion-selection small { color: var(--muted); }
 .admin-completion .admin-import-actions { justify-content: start; margin-block: 0; }
+.admin-completion-quantity { display: flex; flex-wrap: wrap; align-items: end; gap: 5px 12px; }
+.admin-completion-quantity label { flex: 0 1 11rem; }
 .admin-completion-preview { margin-block: 18px; }
 .admin-completion-preview .admin-import-rows { margin-block: 10px; max-height: 46rem; }
 .admin-completion-covers { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-block: 10px; }

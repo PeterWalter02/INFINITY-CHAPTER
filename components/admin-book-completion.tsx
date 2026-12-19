@@ -80,6 +80,15 @@ function FoundCover({ url }: { url: string }) {
     : <div className="admin-lookup-cover"><Image src={url} alt="Portada encontrada" fill unoptimized sizes="90px" onError={() => setFailed(true)} /></div>;
 }
 
+function SelectAllCheckbox({ label, selected, total, onChange }: { label: string; selected: number; total: number;
+  onChange: (checked: boolean) => void }) {
+  return <label className="admin-checkbox admin-completion-check">
+    <input type="checkbox" checked={total > 0 && selected === total} disabled={!total}
+      ref={(input) => { if (input) input.indeterminate = selected > 0 && selected < total; }}
+      onChange={(event) => onChange(event.target.checked)} /> {label}
+  </label>;
+}
+
 function PreviewRow({ row, overwrite, onEdit, onEdition }: { row: Preview; overwrite: boolean;
   onEdit: (changes: Partial<Preview>) => void; onEdition: (id: string) => void }) {
   const { book, draft, candidates, edition, outcome } = row;
@@ -146,6 +155,7 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
   const [filter, setFilter] = useState<Filter>("incomplete");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selectionQuantity, setSelectionQuantity] = useState("");
   const [overwrite, setOverwrite] = useState(false);
   const [rows, setRows] = useState<Preview[]>([]);
   const [activity, setActivity] = useState<Activity>();
@@ -163,9 +173,12 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
     return terms.every((term) => text.includes(term)) && (filter === "all" || (filter === "incomplete" ? missing.length
       : filter === "links" ? completionStores.some((key) => missing.includes(key)) : missing.includes(filter)));
   });
-  const readyToReview = rows.filter((row) => row.include && !row.outcome);
-  const reviewRequired = readyToReview.some((row) => row.pendingReview || assessCompletion(row.book, row.draft, overwrite).issues.length);
-  const canApply = !reviewRequired && readyToReview.length > 0;
+  const quantity = Number(selectionQuantity);
+  const validQuantity = Number.isInteger(quantity) && quantity >= 1 && quantity <= visible.length;
+  const pendingRows = rows.filter((row) => !row.outcome);
+  const includedRows = pendingRows.filter((row) => row.include);
+  const applicableRows = includedRows.filter((row) => !row.pendingReview && !assessCompletion(row.book, row.draft, overwrite).issues.length);
+  const reviewCount = includedRows.length - applicableRows.length;
 
   function editRow(id: string, changes: Partial<Preview>) {
     setRows((current) => current.map((row) => row.book.id === id ? { ...row, ...changes } : row));
@@ -214,14 +227,14 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
   }
 
   async function applySelected() {
-    if (request.current || !canApply || !window.confirm(`¿Aplicar los cambios revisados de ${readyToReview.length} libros seleccionados?`)) return;
+    const total = applicableRows.length;
+    if (request.current || !total || !window.confirm(`¿Aplicar los cambios disponibles de ${total} libros seleccionados?`)) return;
     const controller = new AbortController();
     request.current = controller;
-    const total = readyToReview.length;
     setActivity({ label: "Procesados", done: 0, total });
     setNotice("");
     try {
-      const results = await applyCompletionBatch(readyToReview, overwrite, {
+      const results = await applyCompletionBatch(applicableRows, overwrite, {
         signal: controller.signal,
         download: (url, coverId) => coverId ? copyOpenLibraryCover(coverId, token) : downloadImportCover(url),
         persist: persistBookCompletion,
@@ -262,12 +275,30 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
           <label>Buscar en el catálogo<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Título, autoría o ISBN" /></label>
         </div>
         <div className="admin-import-actions">
-          <button type="button" className="text-action" onClick={() => setSelected(new Set(books.map(({ id }) => id)))}>Seleccionar todos</button>
+          <SelectAllCheckbox label="Seleccionar todos los libros" total={books.length} selected={selectedCount}
+            onChange={(checked) => setSelected(new Set(checked ? books.map(({ id }) => id) : []))} />
           <button type="button" className="text-action" onClick={() => setSelected(new Set(incomplete.map(({ book }) => book.id)))}>Seleccionar incompletos</button>
           <button type="button" className="text-action" onClick={() => setSelected(new Set(visible.map(({ book }) => book.id)))}>Seleccionar filtrados</button>
           <button type="button" className="text-action" onClick={() => setSelected(new Set())}>Limpiar selección</button>
         </div>
-        <p className="admin-help">{selectedCount} seleccionados en todo el catálogo · {visible.length} visibles</p>
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          if (!validQuantity || activity) return;
+          setSelected(new Set(visible.slice(0, quantity).map(({ book }) => book.id)));
+        }}>
+          <div className="admin-completion-quantity">
+            <label>Cantidad de libros
+              <input type="number" min="1" max={visible.length} step="1" inputMode="numeric" required
+                value={selectionQuantity} disabled={!visible.length} onChange={(event) => setSelectionQuantity(event.target.value)}
+                aria-describedby="admin-completion-quantity-help" aria-invalid={Boolean(visible.length && selectionQuantity && !validQuantity)} />
+            </label>
+            <button type="submit" className="text-action" disabled={!validQuantity}>Seleccionar cantidad</button>
+          </div>
+          <p className="admin-help" id="admin-completion-quantity-help">{visible.length
+            ? `Elige un número del 1 al ${visible.length}. Se seleccionarán los primeros libros de la lista filtrada.`
+            : "No hay libros disponibles con los filtros actuales."}</p>
+        </form>
+        <p className="admin-help" role="status">{selectedCount} seleccionados en todo el catálogo · {visible.length} visibles</p>
         {visible.length ? <ul className="admin-completion-selection" aria-label="Libros para buscar">
           {visible.map(({ book, missing }) => <li key={book.id}><label className="admin-checkbox">
             <input type="checkbox" checked={selected.has(book.id)} onChange={(event) => selectBook(book.id, event.target.checked)} />
@@ -291,15 +322,17 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
       {notice && <p className="admin-import-status" role="status">{notice}</p>}
       {!!rows.length && <section className="admin-completion-preview" aria-labelledby="admin-completion-heading">
         <h2 id="admin-completion-heading" tabIndex={-1} ref={previewHeading}>Vista previa de la actualización</h2>
-        <p className="admin-help">Abre cada fila para revisar sus datos y sus enlaces. Deja en blanco un campo propuesto para omitirlo.</p>
-        {reviewRequired && <p className="admin-help" role="status">Revisa las ediciones dudosas y corrige los campos no válidos, o excluye esos libros antes de confirmar.</p>}
+        <p className="admin-help">Abre cada fila para revisar sus datos y enlaces. Si falta algún dato, se guardarán los demás cambios disponibles.</p>
+        {reviewCount > 0 && <p className="admin-help" role="status">{reviewCount === 1 ? "1 libro quedará pendiente" : `${reviewCount} libros quedarán pendientes`} por una edición dudosa o un campo no válido. Puedes guardar los que estén listos y corregir los pendientes después.</p>}
         <fieldset disabled={!!activity}>
+          <SelectAllCheckbox label="Incluir todos los libros de la vista previa" total={pendingRows.length} selected={includedRows.length}
+            onChange={(include) => setRows((current) => current.map((row) => row.outcome ? row : { ...row, include }))} />
           <ul className="admin-import-rows">
             {rows.map((row) => <PreviewRow key={row.book.id} row={row} overwrite={overwrite}
               onEdit={(changes) => editRow(row.book.id, changes)} onEdition={(id) => void changeEdition(row, id)} />)}
           </ul>
           <div className="admin-import-actions">
-            <button type="button" className="primary-button" disabled={!canApply} onClick={() => void applySelected()}>Confirmar y aplicar a {readyToReview.length} libros</button>
+            <button type="button" className="primary-button" disabled={!applicableRows.length} onClick={() => void applySelected()}>Confirmar y aplicar a {applicableRows.length} {applicableRows.length === 1 ? "libro" : "libros"}</button>
           </div>
         </fieldset>
       </section>}
