@@ -1,13 +1,31 @@
 .account-main { padding-block: clamp(24px, 6vw, 72px); }
-.account-panel { max-width: 29rem; margin-inline: auto; padding: clamp(16px, 4vw, 34px); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface) url("/lecturas/papel.svg"); }
+.account-panel { max-width: 45rem; margin-inline: auto; padding: clamp(18px, 4vw, 38px); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface) url("/lecturas/papel.svg"); }
 .account-panel > .section-title { margin-block-end: 18px; }
-.account-form fieldset { display: grid; min-width: 0; gap: 12px; }
-.account-form label { display: grid; gap: 4px; font-size: .85rem; font-weight: 800; }
-.account-form input { width: 100%; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink); font-size: 1rem; }
+.account-form fieldset, .profile-form fieldset { display: grid; min-width: 0; gap: 12px; }
+.account-form label, .profile-field, .profile-upload { display: grid; gap: 4px; font-size: .85rem; font-weight: 800; }
+.account-form input, .profile-field input { width: 100%; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink); font-size: 1rem; }
 .account-form .primary-button { justify-self: start; }
-.account-form :disabled { opacity: .63; cursor: default; }
+.account-form :disabled, .profile-form :disabled { opacity: .63; cursor: default; }
 .account-help, .account-details { color: var(--muted); font-size: .86rem; overflow-wrap: anywhere; }
-.account-details { display: grid; justify-items: start; gap: 8px; }
+.account-details { display: grid; justify-items: start; gap: 8px; margin-block-start: 18px; padding-block-start: 16px; border-block-start: 1px solid var(--line); }
 .account-details .text-action { white-space: normal; }
 .account-message { margin-block: 10px; padding: 10px; border-radius: var(--radius-sm); background: var(--sage); font-size: .86rem; }
 .account-error { background: var(--rose); color: var(--rose-ink); }
+
+.profile-intro { display: flex; align-items: center; gap: clamp(14px, 3vw, 24px); margin-block: 18px 28px; padding: clamp(14px, 3vw, 22px); border: 1px solid color-mix(in srgb, var(--forest) 20%, transparent); border-radius: var(--radius-md); background: color-mix(in srgb, var(--sage) 42%, var(--surface)); }
+.profile-intro .section-title { margin-block: 4px; font-size: clamp(1.8rem, 4vw, 2.6rem); overflow-wrap: anywhere; }
+.profile-email { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+.profile-avatar { position: relative; width: clamp(72px, 12vw, 104px); aspect-ratio: 1; flex: none; display: grid; place-items: center; overflow: hidden; border: 3px solid var(--surface); border-radius: 50%; background: var(--forest); color: var(--on-dark); box-shadow: 0 8px 20px color-mix(in srgb, var(--forest) 22%, transparent); font: 500 clamp(1.8rem, 4vw, 2.7rem)/1 var(--font-editorial); }
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.profile-form { display: grid; gap: 16px; }
+.profile-field small, .profile-upload small { font-size: .72rem; font-weight: 500; line-height: 1.4; color: var(--muted); }
+.profile-upload { position: relative; align-content: start; }
+.profile-upload > span { display: inline-flex; align-items: center; gap: .5rem; width: fit-content; min-height: 44px; padding: 9px 16px; border: 1px solid var(--forest); border-radius: 999px; color: var(--forest); font-size: .85rem; font-weight: 800; cursor: pointer; }
+.profile-upload svg { width: 17px; height: 17px; }
+.profile-upload input { position: absolute; inset: 0; width: 100%; height: 44px; opacity: 0; cursor: pointer; }
+.profile-upload:focus-within > span { outline: 2px solid var(--focus); outline-offset: 4px; }
+.profile-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; }
+
+@media (max-width: 540px) {
+  .profile-intro { flex-direction: column; text-align: center; }
+}
