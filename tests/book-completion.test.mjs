@@ -73,6 +73,42 @@ test("consulta admin: ISBN verificado, metadatos y Goodreads, sin inventar una p
   assert.equal(mock.mock.calls.some(({ arguments: [, init] }) => ["PATCH", "PUT", "DELETE"].includes(init?.method)), false);
 });
 
+test("consulta la obra principal si la ficha del ISBN no tiene votos y conserva la edición", async (t) => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://supabase.example.test";
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "fixture-not-a-credential";
+  let tied = false;
+  t.mock.method(globalThis, "fetch", async (input) => {
+    const url = new URL(input);
+    if (url.hostname === "supabase.example.test") return json(true);
+    const title = "Doña Perfecta";
+    const author = "Benito Pérez Galdós";
+    const fixtures = {
+      "/works/OL25800867W.json": { title },
+      "/books/OL35631997M.json": { works: [{ key: "/works/OL25800867W" }], isbn_13: ["9788426137784"], number_of_pages: 221 },
+      "/works/OL25800867W/ratings.json": { summary: { average: null, count: 0 } },
+      "/works/OL815454W/ratings.json": { summary: { average: 3.786, count: 5 } },
+      "/search.json": { docs: [
+        { key: "/works/OL25800867W", title, author_name: [author], edition_count: 20 },
+        { key: "/works/OL815454W", title, author_name: [author], edition_count: 44 },
+        { key: "/works/OL123W", title, author_name: ["Otra persona"], edition_count: 52 },
+        { key: "/works/OL456W", title, author_name: [author], edition_count: tied ? 44 : 2 },
+      ] },
+    };
+    assert.ok(fixtures[url.pathname], `Ruta inesperada: ${url.pathname}`);
+    return json(fixtures[url.pathname]);
+  });
+  const params = new URLSearchParams({ title: "Doña Perfecta", author: "Benito Pérez Galdós", work: "OL25800867W",
+    edition: "OL35631997M", isbn: "9788426137784", rating: "1" });
+  const request = () => new Request(`http://localhost/api/admin/book-completion?${params}`, { headers: { authorization: "Bearer editor-fixture" } });
+  const { metadata } = await (await GET(request())).json();
+  assert.equal(metadata.pageCount, 221);
+  assert.equal(metadata.rating, 3.79);
+  assert.equal(metadata.ratingSourceUrl, "https://openlibrary.org/works/OL815454W");
+  tied = true;
+  const result = await (await GET(request())).json();
+  assert.equal(result.metadata.rating, undefined);
+});
+
 test("protege portada y sinopsis, y preserva Goodreads si se cambia la fuente histórica", () => {
   const existing = { ...book, synopsis: "Sinopsis ya escrita", coverPath: `${book.id}/old.jpg`, ratingSourceUrl: goodreads,
     readingLinks: { kindle: "https://www.amazon.es/s?k=libro&i=digital-text" } };
@@ -80,7 +116,17 @@ test("protege portada y sinopsis, y preserva Goodreads si se cambia la fuente hi
   const draft = completionDraft(existing, metadata, false, imageUrl);
   assert.equal(draft.cover, undefined);
   assert.equal(draft.synopsis, undefined);
-  assert.equal(draft.rating, undefined); // the existing source is not from Open Library
+  assert.equal(draft.rating, "4.12");
+  const withRating = assessCompletion(existing, draft, false);
+  assert.equal(withRating.patch.rating, 4.12);
+  assert.equal(withRating.patch.ratingSourceUrl, openLibrary);
+  assert.equal(withRating.patch.readingLinks.goodreads, goodreads);
+  assert.equal(assessCompletion(existing, { ratingSourceUrl: openLibrary }, false).patch.ratingSourceUrl, undefined);
+  const unrelatedSource = { ...existing, ratingSourceUrl: "https://www.example.org/fuente" };
+  assert.equal(completionDraft(unrelatedSource, metadata, false).rating, undefined);
+  assert.equal(completionDraft({ ...existing, rating: 3.6 }, metadata, false).rating, undefined);
+  const distinctGoodreads = { ...existing, readingLinks: { goodreads: "https://www.goodreads.com/book/show/42" } };
+  assert.equal(completionDraft(distinctGoodreads, metadata, false).rating, undefined);
   assert.equal(missingCompletionFields(existing).includes("goodreads"), false);
   assert.equal(bookGoodreadsLink(existing).href, goodreads);
   const approved = assessCompletion(existing, completionDraft(existing, metadata, true, imageUrl), true);
@@ -113,12 +159,15 @@ test("una edición de otro ISBN no entra en la vista previa", () => {
 });
 
 test("aplicación en bloque: fallo de portada, otro fallo, exclusión, no encontrado y progreso", async () => {
+  const complete = { ...book, synopsis: "Disponible", publisher: "Editorial", publicationYear: 1985, pageCount: 123,
+    language: "es", coverImage: imageUrl, rating: 4, readingLinks: { ...purchaseLinks(book), goodreads } };
   const jobs = [
     { book: { ...book, id: "broken-cover" }, lookup: "found", include: true, draft: { cover: imageUrl, synopsis: "Texto verificado" }, coverId: 15152634, automaticCover: imageUrl },
     { book: { ...book, id: "conflict" }, lookup: "found", include: true, draft: { publisher: "Editorial de prueba" } },
     { book: { ...book, id: "success" }, lookup: "found", include: true, draft: { rating: "4,25", ratingSourceUrl: openLibrary } },
     { book: { ...book, id: "missing" }, lookup: "not-found", include: true, draft: {} },
-    { book: { ...book, id: "unchanged" }, lookup: "not-needed", include: true, draft: {} },
+    { book: { ...book, id: "no-data" }, lookup: "found", include: true, draft: {} },
+    { book: { ...complete, id: "unchanged" }, lookup: "not-needed", include: true, draft: {} },
     { book: { ...book, id: "excluded" }, lookup: "found", include: false, draft: { synopsis: "No se guarda" } },
   ];
   const written = [];
@@ -134,9 +183,9 @@ test("aplicación en bloque: fallo de portada, otro fallo, exclusión, no encont
     progress: (_, counter) => progress.push(counter),
   });
   assert.deepEqual(written, [{ id: "broken-cover", synopsis: "Texto verificado" }, { id: "success", rating: 4.25, ratingSourceUrl: openLibrary }]);
-  assert.deepEqual(result.map(({ status }) => status), ["saved", "error", "saved", "not-found", "unchanged"]);
+  assert.deepEqual(result.map(({ status }) => status), ["saved", "error", "saved", "not-found", "no-data", "unchanged"]);
   assert.deepEqual(result[0].errors, ["Portada no disponible"]);
-  assert.deepEqual(progress, [1, 2, 3, 4, 5]);
+  assert.deepEqual(progress, [1, 2, 3, 4, 5, 6]);
 });
 
 test("el guardado de Supabase sube la portada al bucket actual y solo escribe las columnas aprobadas", async (t) => {

@@ -177,7 +177,32 @@ export async function searchOpenLibraryEditions(book: CompletionIdentity): Promi
   return [...byId.values()];
 }
 
-export async function openLibraryCompletionDetails(workId: string, editionId: string | undefined, isbn: string | undefined, rating: boolean): Promise<CompletionDetails> {
+function communityRating(scores: JsonRecord | undefined, workId: string) {
+  const { average, count } = record(scores?.summary);
+  if (typeof average !== "number" || !Number.isFinite(average) || average < 1 || average > 5 || !positiveInt(count)) return;
+  return { rating: Math.round(average * 100) / 100, ratingSourceUrl: `${origin}/works/${workId}` };
+}
+
+async function mainWorkRating(workId: string, book: CompletionIdentity) {
+  const params = new URLSearchParams({ title: book.title, author: book.author, fields: "key,title,author_name,edition_count", limit: String(limit), lang: "es" });
+  const search = await openLibraryJson(`/search.json?${params}`, true);
+  const matches = list(search?.docs).flatMap((raw) => {
+    const work = record(raw);
+    const id = key(work.key, "works");
+    const editions = positiveInt(work.edition_count);
+    const authors = list(work.author_name).filter((entry): entry is string => typeof entry === "string").join(", ");
+    return id && editions && normalizeCompletionText(text(work.title, 140) ?? "") === normalizeCompletionText(book.title)
+      && normalizeCompletionText(authors) === normalizeCompletionText(book.author) ? [{ id, editions }] : [];
+  }).sort((a, b) => b.editions - a.editions);
+  // Open Library sometimes lists a title under several work IDs. Only use the
+  // best-supported exact match, and leave the rating empty if there is a tie.
+  const [main, next] = matches;
+  if (!main || main.id === workId || next?.editions === main.editions || !matches.some(({ id }) => id === workId)) return;
+  return communityRating(await openLibraryJson(`/works/${main.id}/ratings.json`, true), main.id);
+}
+
+export async function openLibraryCompletionDetails(workId: string, editionId: string | undefined, isbn: string | undefined, rating: boolean,
+  ratingBook?: CompletionIdentity): Promise<CompletionDetails> {
   const warnings: string[] = [];
   const get = async (path: string, label: string) => {
     try { return await openLibraryJson(path, true); }
@@ -193,11 +218,13 @@ export async function openLibraryCompletionDetails(workId: string, editionId: st
   const editionIsbns = [edition?.isbn_13, edition?.isbn_10].flatMap(list).map((value) => typeof value === "string" ? normalizeIsbn(value) : undefined);
   if (isbn && edition && !editionIsbns.includes(isbn)) throw new Error("El ISBN no coincide con el registro detallado de la edición.");
   const metadata = libraryMetadata(workId, work, editionId, edition);
-  const { average, count } = record(scores?.summary);
-  if (typeof average === "number" && average >= 1 && average <= 5 && typeof count === "number" && count > 0) {
-    return { metadata: { ...metadata, rating: Math.round(average * 100) / 100, ratingSourceUrl: `${origin}/works/${workId}` }, warnings };
+  let score = communityRating(scores, workId);
+  if (ratingBook && record(scores?.summary).count === 0 && !score
+    && normalizeCompletionText(text(work?.title, 140) ?? "") === normalizeCompletionText(ratingBook.title)) {
+    try { score = await mainWorkRating(workId, ratingBook); }
+    catch { warnings.push("No se pudo consultar la puntuación de la ficha principal de la obra."); }
   }
-  return { metadata, warnings };
+  return { metadata: { ...metadata, ...score }, warnings };
 }
 
 export async function downloadOpenLibraryCover(id: number) {

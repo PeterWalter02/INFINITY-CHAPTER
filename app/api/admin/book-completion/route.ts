@@ -15,14 +15,15 @@ export async function GET(request: Request) {
   const edition = params.get("edition") ?? undefined;
   const rawIsbn = params.get("isbn");
   const isbn = rawIsbn && rawIsbn.length <= 32 ? normalizeIsbn(rawIsbn) : undefined;
+  const hasIdentity = !!title && !!author && title.length <= 140 && author.length <= 100;
   if ((rawIsbn && !isbn) || (work !== null ? !validWorkId(work) || (!!edition && !validEditionId(edition))
-    : !title || !author || title.length > 140 || author.length > 100)) {
+    : !hasIdentity)) {
     return Response.json({ error: "Identificadores o datos del libro no válidos." }, { status: 400 });
   }
 
   try {
-    if (work) return Response.json(await openLibraryCompletionDetails(work, edition, isbn, params.get("rating") === "1"));
     const book: CompletionIdentity = { title, author, isbn };
+    if (work) return Response.json(await openLibraryCompletionDetails(work, edition, isbn, params.get("rating") === "1", hasIdentity ? book : undefined));
     const warnings: string[] = [];
     const search = async <T>(run: () => Promise<T[]>, fallback: string) => {
       try { return await run(); }

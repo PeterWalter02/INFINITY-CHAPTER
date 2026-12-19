@@ -72,14 +72,21 @@ export function offersExternalMetadata(book: CatalogBook, overwrite: boolean) {
   return overwrite || missingCompletionFields(book).some((field) => !["casa_del_libro", "fnac", "amazon"].includes(field));
 }
 
+export function movableGoodreadsSource(book: CatalogBook) {
+  const legacy = goodreadsBookUrl(book.ratingSourceUrl ?? "");
+  const currentLink = bookGoodreadsLink(book);
+  return book.rating === undefined && legacy && currentLink?.href === legacy.href ? legacy : undefined;
+}
+
 export function completionDraft(book: CatalogBook, metadata: EditionMetadata, overwrite: boolean, coverUrl?: string): CompletionDraft {
   const eligible = (field: CompletionField) => overwrite || !currentCompletionValue(book, field);
   const draft: CompletionDraft = {};
   const proposals = { ...purchaseLinks(book), ...metadata, cover: coverUrl };
   const currentSource = currentCompletionValue(book, "ratingSourceUrl");
-  const canUseRating = !!metadata.ratingSourceUrl && eligible("rating") && (eligible("ratingSourceUrl") || currentSource === metadata.ratingSourceUrl);
+  const canUseRating = metadata.rating !== undefined && !!metadata.ratingSourceUrl && eligible("rating")
+    && (eligible("ratingSourceUrl") || currentSource === metadata.ratingSourceUrl || !!movableGoodreadsSource(book));
   for (const field of completionFields) {
-    if (!eligible(field) || (field === "rating" || field === "ratingSourceUrl") && !canUseRating) continue;
+    if (field === "rating" || field === "ratingSourceUrl" ? !canUseRating : !eligible(field)) continue;
     const value = proposals[field];
     if (value !== undefined && String(value) !== currentCompletionValue(book, field)) draft[field] = String(value);
   }
@@ -94,7 +101,8 @@ export function assessCompletion(book: CatalogBook, draft: CompletionDraft, over
   for (const field of completionFields) {
     const current = currentCompletionValue(book, field);
     const value = draft[field]?.trim();
-    if (!value || value === current || (current && !overwrite)) continue;
+    const keepLegacyLink = field === "ratingSourceUrl" && patch.rating !== undefined && movableGoodreadsSource(book);
+    if (!value || value === current || (current && !overwrite && !keepLegacyLink)) continue;
     const invalid = (message: string) => issues.push(`${completionLabels[field]}: ${message}`);
     switch (field) {
       case "cover": case "ratingSourceUrl": {
@@ -145,7 +153,7 @@ export type CompletionJob = {
   lookup: "found" | "not-found" | "error" | "not-needed";
   pendingReview?: boolean; coverId?: number; automaticCover?: string; warnings?: readonly string[];
 };
-export type CompletionOutcome = { id: string; status: "saved" | "unchanged" | "not-found" | "error"; book?: CatalogBook; errors: string[]; notFound: boolean };
+export type CompletionOutcome = { id: string; status: "saved" | "unchanged" | "no-data" | "not-found" | "error"; book?: CatalogBook; errors: string[]; notFound: boolean };
 
 export async function applyCompletionBatch(jobs: readonly CompletionJob[], overwrite: boolean, services: {
   download: (url: string, coverId?: number) => Promise<File>;
@@ -180,7 +188,8 @@ export async function applyCompletionBatch(jobs: readonly CompletionJob[], overw
     } catch (error) {
       result.errors.push(error instanceof Error ? error.message : "No se pudo actualizar este libro.");
     }
-    if (result.status !== "saved") result.status = result.errors.length ? "error" : result.notFound ? "not-found" : "unchanged";
+    if (result.status !== "saved") result.status = result.errors.length ? "error" : result.notFound ? "not-found"
+      : missingCompletionFields(job.book).length ? "no-data" : "unchanged";
     outcomes.push(result);
     services.progress(result, outcomes.length);
   }
