@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { supabase } from "../data/supabase-catalog";
-import { AccountForm, SignOutButton } from "./account-form";
+import { AccountForm } from "./account-form";
 import { useAuth } from "./auth-provider";
+import { ProfileEditor } from "./profile-editor";
 
 export function ReaderAccount({ mode }: { mode: "login" | "register" }) {
   const { session, access } = useAuth();
@@ -16,13 +17,14 @@ export function ReaderAccount({ mode }: { mode: "login" | "register" }) {
       {!supabase ? <p className="account-message account-error" role="alert">La conexión con Supabase todavía no está configurada.</p>
         : session === undefined ? <p className="account-message" role="status">Comprobando la sesión…</p>
         : session ? (
-          <div className="account-details">
-            <p>{session.user.email}</p>
-            {access === "admin" && <p>Cuenta administradora · <Link className="text-action" href="/admin">Abrir el catálogo de administración</Link></p>}
-            {access === "reader" && <p>Cuenta lectora</p>}
-            {access === "unavailable" && <p role="status">No se pudieron comprobar los permisos. Recarga para volver a intentarlo.</p>}
-            <SignOutButton />
-          </div>
+          <>
+            <ProfileEditor key={session.user.id} />
+            <div className="account-details">
+              {access === "admin" && <p>Cuenta administradora · <Link className="text-action" href="/admin">Abrir el catálogo de administración</Link></p>}
+              {access === "reader" && <p>Cuenta lectora</p>}
+              {access === "unavailable" && <p role="status">No se pudieron comprobar los permisos. Recarga para volver a intentarlo.</p>}
+            </div>
+          </>
         ) : (
           <>
             <AccountForm key={mode} mode={mode} />
