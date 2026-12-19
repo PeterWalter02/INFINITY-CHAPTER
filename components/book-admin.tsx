@@ -6,6 +6,7 @@ import { bookHref, coverTones, genreIcons, genreTones, getGenre, readingStoreKey
 import { coverExtension, coverExtensions, maxCoverSize } from "../data/book-cover-files";
 import { openLibraryCover, requestBookLookup, type BookLookupResult, type LookupMetadata } from "../data/book-lookup";
 import { DuplicateBookIsbnError } from "../data/supabase-catalog";
+import { AdminBookImport } from "./admin-book-import";
 import { AdminBookLookup } from "./admin-book-lookup";
 import { useAuth } from "./auth-provider";
 import { BookCover } from "./book-cover";
@@ -362,6 +363,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
         <div className="admin-workspace" id="admin-section-books" role="tabpanel" aria-labelledby="admin-tab-books" hidden={section !== "books"} tabIndex={0}>
           {missingBook && <p className="admin-error" role="alert">El libro del enlace ya no está en el catálogo. Puedes elegir otro en la estantería.</p>}
           <AdminBookLookup token={session?.access_token} disabled={busy !== null} onChoose={(result) => void openLookupResult(result)} />
+          <AdminBookImport token={session?.access_token} onEdit={openEditor} />
           <section className="admin-panel" aria-labelledby="admin-library">
             <div className="admin-library-heading">
               <h2 id="admin-library">La estantería</h2>

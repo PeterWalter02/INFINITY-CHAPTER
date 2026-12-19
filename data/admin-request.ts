@@ -13,7 +13,7 @@ export async function checkAdminRequest(request: Request) {
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(6000),
     });
     if (response.status === 401 || response.status === 403 || (response.ok && await response.json() !== true)) {
-      return Response.json({ error: "Tu cuenta no tiene acceso a la búsqueda de administración." }, { status: 403 });
+      return Response.json({ error: "Tu cuenta no tiene acceso a esta función de administración." }, { status: 403 });
     }
     if (!response.ok) throw new Error("No se pudo verificar el permiso.");
   } catch {
