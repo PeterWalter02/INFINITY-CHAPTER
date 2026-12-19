@@ -54,6 +54,19 @@ begin
     reading_links = '{"fnac":"https://www.fnac.es/a1234","kindle":"https://www.amazon.es/s?i=digital-text&k=libro"}'
     where id = book_id;
   if not found then raise exception 'An editor could not update a book'; end if;
+  update public.books set rating = 4.25, rating_source_url = 'https://openlibrary.org/works/OL1W',
+    reading_links = reading_links || '{"goodreads":"https://www.goodreads.com/book/show/5907"}'::jsonb where id = book_id;
+  if not exists (select 1 from public.books where id = book_id and rating = 4.25
+    and rating_source_url = 'https://openlibrary.org/works/OL1W'
+    and reading_links->>'goodreads' = 'https://www.goodreads.com/book/show/5907' and reading_links ? 'kindle') then
+    raise exception 'A Goodreads link could not be stored separately from the rating source';
+  end if;
+  begin
+    update public.books set reading_links = '{"goodreads":"https://www.goodreads.com.example.test/book/show/1"}' where id = book_id;
+    raise exception 'An invalid Goodreads domain was accepted';
+  exception when check_violation then null;
+  end;
+  update public.books set rating = null, rating_source_url = 'https://www.goodreads.com/book/show/5907?from_search=true' where id = book_id;
   begin
     update public.books set rating = 5.01 where id = book_id;
     raise exception 'A rating above 5 was accepted';

@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { coverTones, genreIcons, genreTones, httpsUrl, readingStoreKeys, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type Genre, type ReadingLinks } from "./catalog";
 import { normalizeIsbn } from "./isbn";
 import { coverExtension, maxCoverSize } from "./book-cover-files";
+import type { CompletionPatch } from "./book-completion";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -142,6 +143,17 @@ export class DuplicateBookIsbnError extends Error {
 
 export type BookCoverUpload = File | (() => Promise<File>) | null;
 
+async function uploadBookCover(db: ReturnType<typeof client>, id: string, coverFile: File) {
+  const extension = coverExtension(coverFile.type);
+  if (!extension || coverFile.size === 0 || coverFile.size > maxCoverSize) {
+    throw new Error("Elige una imagen JPG, PNG o WebP de hasta 5 MB.");
+  }
+  const path = `${id}/${crypto.randomUUID()}.${extension}`;
+  const { error } = await db.storage.from(coverBucket).upload(path, coverFile, { contentType: coverFile.type });
+  if (error) throw new Error("No se pudo subir la portada. Comprueba la conexión e inténtalo de nuevo.");
+  return path;
+}
+
 async function checkDuplicateIsbn(isbn: string, currentId: string) {
   const { data, error } = await client().from("books").select(bookColumns).eq("isbn", isbn).maybeSingle();
   if (error) throw new Error("No se pudo comprobar el ISBN. Comprueba la conexión e inténtalo de nuevo.");
@@ -185,16 +197,7 @@ export async function persistBook(book: CatalogBook, cover: BookCoverUpload) {
   if (isbn) await checkDuplicateIsbn(isbn, book.id);
   const id = book.id || crypto.randomUUID();
   const coverFile = typeof cover === "function" ? await cover() : cover;
-  let coverPath = book.coverPath ?? null;
-  if (coverFile) {
-    const extension = coverExtension(coverFile.type);
-    if (!extension || coverFile.size === 0 || coverFile.size > maxCoverSize) {
-      throw new Error("Elige una imagen JPG, PNG o WebP de hasta 5 MB.");
-    }
-    coverPath = `${id}/${crypto.randomUUID()}.${extension}`;
-    const { error } = await db.storage.from(coverBucket).upload(coverPath, coverFile, { contentType: coverFile.type });
-    if (error) throw new Error("No se pudo subir la portada. Comprueba la conexión e inténtalo de nuevo.");
-  }
+  const coverPath = coverFile ? await uploadBookCover(db, id, coverFile) : book.coverPath ?? null;
 
   const values = {
     title: book.title,
@@ -219,6 +222,67 @@ export async function persistBook(book: CatalogBook, cover: BookCoverUpload) {
   if (error?.code === "23505" && isbn) await checkDuplicateIsbn(isbn, book.id);
   if (error) throw new Error("No se pudo guardar el libro. Comprueba la conexión y que tu cuenta siga autorizada.");
   return toBook(data);
+}
+
+const completionColumns = {
+  synopsis: "synopsis", publisher: "publisher", publicationYear: "publication_year", pageCount: "page_count",
+  language: "language", rating: "rating", ratingSourceUrl: "rating_source_url",
+} as const;
+
+export async function persistBookCompletion(original: CatalogBook, patch: CompletionPatch, cover: File | null) {
+  const db = client();
+  await requireEditor(db);
+  const table = () => db.from("books");
+  const { data: row, error: loadError } = await table().select(bookColumns).eq("id", original.id).maybeSingle();
+  if (loadError || !row) throw new Error("No se pudo leer el libro o ya no existe en el catálogo.");
+  const book = toBook(row);
+  const changed = () => new Error("El libro cambió después de la vista previa. Vuelve a buscarlo antes de guardar.");
+  const values: Record<string, string | number | ReadingLinks> = {};
+  const guards = new Set(["title", "author", "isbn"] as (keyof BookRow)[]);
+  if (book.title !== original.title || book.author !== original.author || book.isbn !== original.isbn) throw changed();
+  for (const field of Object.keys(completionColumns) as (keyof typeof completionColumns)[]) {
+    const value = patch[field];
+    if (value === undefined) continue;
+    const column = completionColumns[field];
+    if (book[field] !== original[field]) throw changed();
+    guards.add(column);
+    values[column] = value;
+  }
+  if (patch.rating !== undefined || patch.ratingSourceUrl !== undefined) {
+    if (book.rating !== original.rating || book.ratingSourceUrl !== original.ratingSourceUrl) throw changed();
+    guards.add("rating");
+    guards.add("rating_source_url");
+  }
+  if (patch.readingLinks) {
+    for (const key of readingStoreKeys) {
+      if (patch.readingLinks[key] !== undefined && book.readingLinks?.[key] !== original.readingLinks?.[key]) throw changed();
+    }
+    if (patch.readingLinks.goodreads) {
+      if (book.ratingSourceUrl !== original.ratingSourceUrl) throw changed();
+      guards.add("rating_source_url");
+    }
+    values.reading_links = { ...row.reading_links, ...patch.readingLinks };
+    guards.add("reading_links");
+  }
+  let coverError: string | undefined;
+  if (cover) {
+    if (book.coverPath !== original.coverPath) throw changed();
+    try { values.cover_image = await uploadBookCover(db, original.id, cover); guards.add("cover_image"); }
+    catch (error) { coverError = error instanceof Error ? error.message : "No se pudo subir la portada."; }
+  }
+  if (!Object.keys(values).length) return { book, coverError };
+
+  // Only update the proposed columns. Compare the raw values again in UPDATE so
+  // a concurrent manual edit cannot be lost between the read and the write.
+  let query = table().update(values).eq("id", original.id);
+  for (const column of guards) {
+    const value = row[column];
+    query = value == null ? query.is(column, null) : query.eq(column, column === "reading_links" ? JSON.stringify(value) : value);
+  }
+  const { data, error } = await query.select(bookColumns).maybeSingle();
+  if (error) throw new Error("No se pudo guardar el libro. Comprueba la conexión y las migraciones del catálogo.");
+  if (!data) throw changed();
+  return { book: toBook(data), coverError };
 }
 
 export async function removeBook(id: string) {

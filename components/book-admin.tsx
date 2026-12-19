@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import Link from "next/link";
 import { bookHref, coverTones, genreIcons, genreTones, getGenre, readingStoreKeys, readingStores, type CatalogBook, type CoverTone, type Genre, type GenreIcon, type GenreTone } from "../data/catalog";
 import { coverExtensions, validateCover } from "../data/book-cover-files";
-import { openLibraryCover, requestBookLookup, type BookLookupResult, type LookupMetadata } from "../data/book-lookup";
+import { copyOpenLibraryCover, openLibraryCover, requestBookLookup, type BookLookupResult, type LookupMetadata } from "../data/book-lookup";
 import { DuplicateBookIsbnError } from "../data/supabase-catalog";
+import { AdminBookCompletion } from "./admin-book-completion";
 import { AdminBookImport } from "./admin-book-import";
 import { AdminBookLookup } from "./admin-book-lookup";
 import { useAuth } from "./auth-provider";
@@ -69,18 +70,6 @@ function newBook(genreId: string, availableGenres: readonly Genre[]): CatalogBoo
   return { id: "", title: "", author: "", genre: genre.id, tone: genre.defaultCoverTone };
 }
 
-async function copyCover(id: number, token?: string) {
-  const response = await fetch(`/api/admin/book-cover?id=${id}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
-  if (!response.ok) {
-    const { error } = await response.json().catch(() => ({}));
-    throw new Error(error || "No se pudo copiar la portada. Puedes reintentar o subir otra imagen.");
-  }
-  const blob = await response.blob();
-  const file = new File([blob], `open-library-${id}`, { type: blob.type });
-  await validateCover(file);
-  return file;
-}
-
 function bookEditor(book: CatalogBook) {
   return { original: book, draft: book, rating: book.rating?.toString() ?? "" };
 }
@@ -98,7 +87,7 @@ function normalizeSearch(value: string) {
 }
 
 export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
-  const { books, genres, status, refresh, saveBook, deleteBook, saveGenre, deleteGenre } = useCatalog();
+  const { books, genres, status, refresh, updateSavedBooks, saveBook, deleteBook, saveGenre, deleteGenre } = useCatalog();
   const { session } = useAuth();
   const [section, setSection] = useState<AdminSection>("books");
   const [bookSearch, setBookSearch] = useState("");
@@ -253,7 +242,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
     try {
       const pendingCover = lookupCover;
       const book = await saveBook({ ...draft, title, author, rating: rating === "" ? undefined : Number(rating) },
-        coverFile ?? (pendingCover ? () => copyCover(pendingCover, session?.access_token) : null));
+        coverFile ?? (pendingCover ? () => copyOpenLibraryCover(pendingCover, session?.access_token) : null));
       resetEditor(book);
       setNotice(`«${book.title}» se ha guardado en el catálogo compartido.`);
     } catch (reason) {
@@ -352,6 +341,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
           {missingBook && <p className="admin-error" role="alert">El libro del enlace ya no está en el catálogo. Puedes elegir otro en la estantería.</p>}
           <AdminBookLookup token={session?.access_token} disabled={busy !== null} onChoose={(result) => void openLookupResult(result)} />
           <AdminBookImport token={session?.access_token} onEdit={openEditor} />
+          {session && <AdminBookCompletion key={session.user.id} books={books} token={session.access_token} onSaved={updateSavedBooks} />}
           <section className="admin-panel" aria-labelledby="admin-library">
             <div className="admin-library-heading">
               <h2 id="admin-library">La estantería</h2>

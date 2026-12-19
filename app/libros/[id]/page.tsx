@@ -5,7 +5,7 @@ import { cache } from "react";
 import { BookCover } from "../../../components/book-cover";
 import { EditBookLink } from "../../../components/edit-book-link";
 import { Icon } from "../../../components/icon";
-import { bookHref, getGenre, httpsUrl, ratingFormat, readingStoreKeys, readingStores, readingUrl } from "../../../data/catalog";
+import { bookGoodreadsLink, bookHref, getGenre, httpsUrl, ratingFormat, readingStoreKeys, readingStores, readingUrl } from "../../../data/catalog";
 import { findGenre, findPublicBook } from "../../../data/supabase-catalog";
 
 export const dynamic = "force-dynamic";
@@ -49,9 +49,9 @@ export default async function BookPage({ params }: Props) {
   const score = book.rating;
   const source = book.ratingSourceUrl ? httpsUrl(book.ratingSourceUrl) : undefined;
   const sourceDomain = source?.hostname.replace(/^www\./, "");
-  const sourceName = sourceDomain === "goodreads.com" ? "Goodreads" : sourceDomain;
+  const sourceName = sourceDomain === "goodreads.com" ? "Goodreads" : sourceDomain === "openlibrary.org" ? "Open Library" : sourceDomain;
   const links = readingStoreKeys.flatMap((key) => {
-    const url = readingUrl(key, book.readingLinks?.[key] ?? "");
+    const url = key === "goodreads" ? bookGoodreadsLink(book) : readingUrl(key, book.readingLinks?.[key] ?? "");
     return url ? [{ key, url, ...readingStores[key] }] : [];
   });
   return (

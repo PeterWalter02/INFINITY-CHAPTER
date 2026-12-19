@@ -54,6 +54,7 @@ export function getGenre(genreId: GenreId, available: readonly Genre[] = genres)
 }
 
 export const readingStores = {
+  goodreads: { name: "Goodreads", domain: "goodreads.com", format: "Reseñas", searchPath: "/search" },
   fnac: { name: "Fnac", domain: "fnac.es", format: "Papel", searchPath: "/SearchResult/ResultList.aspx" },
   casa_del_libro: { name: "Casa del Libro", domain: "casadellibro.com", format: "Papel", searchPath: "/libros" },
   amazon: { name: "Amazon", domain: "amazon.es", format: "Papel", searchPath: "/s" },
@@ -79,6 +80,15 @@ export function readingUrl(store: ReadingStore, value: string) {
   const url = httpsUrl(value);
   const { domain } = readingStores[store];
   return url && (url.hostname === domain || url.hostname === `www.${domain}`) ? url : undefined;
+}
+
+export function goodreadsBookUrl(value: string) {
+  const url = readingUrl("goodreads", value);
+  return url && /^\/book\/show\/[1-9]\d*(?:[.-][^/]+)?\/?$/.test(url.pathname) ? url : undefined;
+}
+
+export function bookGoodreadsLink(book: Pick<CatalogBook, "readingLinks" | "ratingSourceUrl">) {
+  return readingUrl("goodreads", book.readingLinks?.goodreads ?? "") ?? goodreadsBookUrl(book.ratingSourceUrl ?? "");
 }
 
 export function bookHref(id: string) {

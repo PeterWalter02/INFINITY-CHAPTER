@@ -9,6 +9,7 @@ const CatalogContext = createContext<{
   genres: readonly Genre[];
   status: "loading" | "ready" | "unavailable";
   refresh: () => void;
+  updateSavedBooks: (saved: readonly CatalogBook[]) => void;
   saveBook: (book: CatalogBook, cover: BookCoverUpload) => Promise<CatalogBook>;
   deleteBook: (id: string) => Promise<void>;
   saveGenre: (genre: Genre, originalId?: string) => Promise<Genre>;
@@ -48,10 +49,15 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 
   async function saveBook(book: CatalogBook, cover: BookCoverUpload) {
     const saved = await persistBook(book, cover);
-    setBooks((current) => [...current.filter(({ id }) => id !== saved.id), saved]
+    updateSavedBooks([saved]);
+    return saved;
+  }
+
+  function updateSavedBooks(saved: readonly CatalogBook[]) {
+    const updatedIds = new Set(saved.map(({ id }) => id));
+    if (updatedIds.size) setBooks((current) => [...current.filter(({ id }) => !updatedIds.has(id)), ...saved]
       .sort((a, b) => a.title.localeCompare(b.title, "es")));
     refresh();
-    return saved;
   }
 
   async function deleteBook(id: string) {
@@ -74,7 +80,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     refresh();
   }
 
-  return <CatalogContext.Provider value={{ books, genres, status: supabase ? status : "unavailable", refresh, saveBook, deleteBook, saveGenre, deleteGenre }}>{children}</CatalogContext.Provider>;
+  return <CatalogContext.Provider value={{ books, genres, status: supabase ? status : "unavailable", refresh, updateSavedBooks, saveBook, deleteBook, saveGenre, deleteGenre }}>{children}</CatalogContext.Provider>;
 }
 
 export function useCatalog() {

@@ -43,6 +43,21 @@
 .admin-import-edit summary { width: fit-content; color: var(--forest); font-size: .83rem; font-weight: 800; }
 .admin-import-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); margin-block-start: 10px; }
 .admin-import-fields .admin-import-wide-field { grid-column: 1 / -1; }
+.admin-completion > p { margin-block-start: 10px; }
+.admin-completion-selection { display: grid; gap: 3px; max-height: 18rem; overflow: auto; padding: 4px; }
+.admin-completion-selection li { padding-inline: 8px; border-radius: var(--radius-sm); background: var(--paper); }
+.admin-completion-selection small { color: var(--muted); }
+.admin-completion .admin-import-actions { justify-content: start; margin-block: 0; }
+.admin-completion-preview { margin-block: 18px; }
+.admin-completion-preview .admin-import-rows { margin-block: 10px; max-height: 46rem; }
+.admin-completion-covers { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-block: 10px; }
+.admin-completion-covers figure { width: 90px; font-size: .75rem; }
+.admin-completion-covers figcaption { margin-block-end: 4px; font-weight: 800; }
+.admin-completion-row > summary .admin-import-ok, .admin-completion-row > summary .admin-import-issue { display: inline-block; margin-inline-start: 6px; }
+.admin-completion-link, .admin-completion a { text-decoration: underline; text-underline-offset: .15em; }
+.admin-completion-check { display: flex; align-items: center; gap: 8px; min-height: 38px; font-size: .85rem; }
+.admin-completion-progress, .admin-completion-report { margin-block: 12px; padding: 10px; border-radius: var(--radius-sm); background: var(--sage); }
+.admin-completion-progress progress { display: block; width: min(100%, 28rem); accent-color: var(--forest); }
 .admin-editor-context { margin-block: -10px 15px; overflow-wrap: anywhere; }
 .admin-library-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-block-end: 17px; }
 .admin-library-heading h2 { margin: 0; }
