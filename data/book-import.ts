@@ -1,4 +1,4 @@
-import type { CatalogBook, Genre } from "./catalog";
+import { httpsUrl, withBookLinkScheme, type CatalogBook, type Genre } from "./catalog";
 import { normalizeIsbn } from "./isbn";
 
 export const maxImportBytes = 512 * 1024;
@@ -14,6 +14,9 @@ export const importFields = {
   pageCount: { label: "Páginas", header: "paginas" },
   language: { label: "Idioma", header: "idioma" },
   synopsis: { label: "Sinopsis", header: "sinopsis" },
+  coverUrl: { label: "URL de la portada", header: "cover_image" },
+  rating: { label: "Puntuación", header: "rating" },
+  ratingSourceUrl: { label: "Enlace a la fuente (Goodreads)", header: "rating_source_url" },
 } as const;
 
 export type ImportField = keyof typeof importFields;
@@ -65,16 +68,28 @@ function prepareRow(row: ImportRow, genres: readonly Genre[]) {
   const pageCount = number("pageCount", 1000000);
   const language = text("language", 60) || undefined;
   const synopsis = text("synopsis", 2500) || undefined;
+  const rawCover = values.coverUrl?.trim();
+  const coverUrl = rawCover ? httpsUrl(rawCover)?.href : undefined;
+  if (rawCover && !coverUrl) issues.push("Portada: introduce una URL HTTPS directa a la imagen.");
+  const rawRating = values.rating?.trim();
+  const rating = rawRating ? Number(rawRating.replace(",", ".")) : undefined;
+  if (rawRating && (rating === undefined || !/^\d+(?:[.,]\d{1,2})?$/.test(rawRating) || rating < 1 || rating > 5)) {
+    issues.push("Puntuación: usa un valor del 1 al 5, con hasta dos decimales.");
+  }
+  const ratingSourceUrl = withBookLinkScheme(values.ratingSourceUrl ?? "") || undefined;
+  if (ratingSourceUrl && !httpsUrl(ratingSourceUrl)) issues.push("Enlace a la fuente: introduce una URL HTTPS válida.");
   const book: CatalogBook | undefined = !issues.length && genre ? {
     id: "", title, author, genre: genre.id, tone: genre.defaultCoverTone,
-    isbn, publisher, publicationYear, pageCount, language, synopsis,
+    isbn, publisher, publicationYear, pageCount, language, synopsis, rating, ratingSourceUrl,
   } : undefined;
-  return { book, issues };
+  return { book, coverUrl, issues };
 }
 
 type Duplicate = { isbn?: string; title: string; line?: number };
 
-export function assessImportRows(rows: readonly ImportRow[], genres: readonly Genre[], existing: readonly CatalogBook[]) {
+type ImportAssessment = { row: ImportRow; issues: string[]; book?: CatalogBook; coverUrl?: string };
+
+export function assessImportRows(rows: readonly ImportRow[], genres: readonly Genre[], existing: readonly CatalogBook[]): ImportAssessment[] {
   const byIsbn = new Map<string, Duplicate>();
   const byTitleAuthor = new Map<string, Duplicate[]>();
 
@@ -94,7 +109,7 @@ export function assessImportRows(rows: readonly ImportRow[], genres: readonly Ge
 
   existing.forEach((book) => add(book));
   return rows.map((row) => {
-    const { book, issues } = prepareRow(row, genres);
+    const { book, coverUrl, issues } = prepareRow(row, genres);
     if (!book) return { row, issues, book: undefined };
     const match = (book.isbn ? byIsbn.get(book.isbn) : undefined)
       ?? byTitleAuthor.get(key(book))?.find((other) => !book.isbn || !other.isbn);
@@ -105,6 +120,6 @@ export function assessImportRows(rows: readonly ImportRow[], genres: readonly Ge
         : `Ya existe «${match.title}» en el catálogo (coincidencia por ${method}).`] };
     }
     add(book, row.line);
-    return { row, issues, book };
+    return { row, issues, book, coverUrl };
   });
 }

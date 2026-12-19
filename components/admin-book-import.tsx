@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { downloadImportCover } from "../data/book-cover-files";
 import { assessImportRows, importFieldKeys, importFields, maxImportBytes, maxImportRows, resolveImportGenre, type ImportField, type ImportPreview } from "../data/book-import";
 import type { CatalogBook } from "../data/catalog";
 import { listBooks, persistBook } from "../data/supabase-catalog";
@@ -97,10 +98,10 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
       // Recheck the confirmed rows against a fresh snapshot before writing. Supabase still enforces the unique ISBN on insert.
       const latest = await listBooks(AbortSignal.timeout(10000));
       const checked = assessImportRows(ready.map(({ row }) => row), genres, latest);
-      for (const [index, { row, book, issues }] of checked.entries()) {
+      for (const [index, { row, book, coverUrl, issues }] of checked.entries()) {
         try {
           if (!book) throw new Error(issues.join(" "));
-          const result = await persistBook(book, null);
+          const result = await persistBook(book, coverUrl ? () => downloadImportCover(coverUrl) : null);
           setSaved((current) => ({ ...current, [row.line]: result }));
           imported++;
         } catch (reason) {
@@ -157,20 +158,24 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
                     <h3>Fila {line} · {book?.title ?? (values.title || "Sin título")}</h3>
                     <span className={issues.length ? "admin-import-issue" : "admin-import-ok"}>{book ? "Guardada" : issues.length ? "Revisar" : "Lista"}</span>
                   </div>
-                  <p className="admin-help">{[book?.author ?? values.author, genre?.name ?? values.genre, values.isbn && `ISBN: ${values.isbn}`].filter(Boolean).join(" · ") || "Faltan datos del libro."}</p>
+                  <p className="admin-help">{[
+                    book?.author ?? values.author, genre?.name ?? values.genre, values.isbn && `ISBN: ${values.isbn}`,
+                    values.rating && `Puntuación: ${values.rating}`, values.coverUrl && "Portada por URL",
+                  ].filter(Boolean).join(" · ") || "Faltan datos del libro."}</p>
                   {!!issues.length && <ul className="admin-import-errors">{issues.map((message, index) => <li key={index}>{message}</li>)}</ul>}
                   {book ? <button className="text-action" type="button" disabled={busy} onClick={() => onEdit(book)}>Editar libro guardado</button> : (
                     <details className="admin-import-edit">
                       <summary>Corregir fila {line}</summary>
                       <fieldset className="admin-fields admin-import-fields" disabled={busy}>
                         {importFieldKeys.map((key) => (
-                          <label key={key}>
+                          <label key={key} className={key === "synopsis" ? "admin-import-wide-field" : undefined}>
                             {importFields[key].label}
                             {key === "genre" ? <select value={genre?.id ?? ""} onChange={(event) => changeValue(line, key, event.target.value)}>
                               <option value="">Elige un género</option>
                               {genres.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
                             </select> : key === "synopsis" ? <textarea rows={3} value={values[key] ?? ""} onChange={(event) => changeValue(line, key, event.target.value)} />
-                              : <input value={values[key] ?? ""} onChange={(event) => changeValue(line, key, event.target.value)} />}
+                              : <input inputMode={key === "rating" ? "decimal" : key === "coverUrl" || key === "ratingSourceUrl" ? "url" : undefined}
+                                  value={values[key] ?? ""} onChange={(event) => changeValue(line, key, event.target.value)} />}
                           </label>
                         ))}
                       </fieldset>

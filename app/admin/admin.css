@@ -42,7 +42,7 @@
 .admin-import-edit { margin-block-start: 9px; }
 .admin-import-edit summary { width: fit-content; color: var(--forest); font-size: .83rem; font-weight: 800; }
 .admin-import-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); margin-block-start: 10px; }
-.admin-import-fields label:last-child { grid-column: 1 / -1; }
+.admin-import-fields .admin-import-wide-field { grid-column: 1 / -1; }
 .admin-editor-context { margin-block: -10px 15px; overflow-wrap: anywhere; }
 .admin-library-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-block-end: 17px; }
 .admin-library-heading h2 { margin: 0; }

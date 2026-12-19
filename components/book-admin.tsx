@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { bookHref, coverTones, genreIcons, genreTones, getGenre, readingStoreKeys, readingStores, type CatalogBook, type CoverTone, type Genre, type GenreIcon, type GenreTone } from "../data/catalog";
-import { coverExtension, coverExtensions, maxCoverSize } from "../data/book-cover-files";
+import { coverExtensions, validateCover } from "../data/book-cover-files";
 import { openLibraryCover, requestBookLookup, type BookLookupResult, type LookupMetadata } from "../data/book-lookup";
 import { DuplicateBookIsbnError } from "../data/supabase-catalog";
 import { AdminBookImport } from "./admin-book-import";
@@ -49,18 +49,6 @@ const toneLabels: Record<GenreTone, string> = {
   clay: "Arcilla",
   mint: "Menta",
 };
-
-async function validateCover(file: File) {
-  if (!coverExtension(file.type)) throw new Error("Elige una imagen JPG, PNG o WebP.");
-  if (file.size > maxCoverSize) throw new Error("La imagen no puede superar los 5 MB.");
-
-  try {
-    const bitmap = await createImageBitmap(file);
-    bitmap.close();
-  } catch {
-    throw new Error("No se pudo abrir la imagen. Prueba con otro archivo.");
-  }
-}
 
 async function readCover(file: File): Promise<string> {
   await validateCover(file);

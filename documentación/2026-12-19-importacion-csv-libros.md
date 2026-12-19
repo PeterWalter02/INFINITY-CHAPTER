@@ -11,7 +11,8 @@ Añadir varios libros al catálogo desde una hoja de cálculo, con revisión de 
 ## Cambios realizados
 
 - En `/admin` → «Libros» → «Importar libros desde CSV» hay una plantilla descargable y un selector de archivos. Se admiten CSV UTF-8 con coma o punto y coma, incluida la exportación de Excel. El límite es de 100 filas y 512 KB por archivo.
-- Las columnas `titulo`, `autoria` y `genero` son obligatorias. Se pueden incluir `isbn`, `editorial`, `anio`, `paginas`, `idioma` y `sinopsis`. La vista previa muestra las columnas ignoradas, las incidencias por fila y los campos corregibles. El género admite el nombre o el identificador de un género existente.
+- Las columnas `titulo`, `autoria` y `genero` son obligatorias. Se pueden incluir `isbn`, `editorial`, `anio`, `paginas`, `idioma`, `sinopsis`, `cover_image`, `rating` y `rating_source_url`. La vista previa muestra las columnas ignoradas, las incidencias por fila y los campos corregibles. El género admite el nombre o el identificador de un género existente.
+- `cover_image` admite una URL HTTPS directa a una imagen JPG, PNG o WebP de hasta 5 MB que permita la descarga desde el navegador. Al confirmar, la portada se copia a `book-covers`. `rating` admite valores del 1 al 5 con hasta dos decimales (`4,25` o `4.25`), y `rating_source_url` admite un enlace HTTPS a la fuente, como Goodreads, aunque no se indique puntuación.
 - La vista previa no guarda nada. Al confirmar, solo se añaden las filas válidas. Las que no se guarden conservan sus datos y muestran el motivo; las ya guardadas quedan marcadas y se pueden abrir en el editor normal.
 
 ## Decisiones técnicas y motivos
@@ -24,7 +25,7 @@ Añadir varios libros al catálogo desde una hoja de cálculo, con revisión de 
 
 - `components/admin-book-import.tsx`, `components/book-admin.tsx` y `app/admin/admin.css`: selector, vista previa, corrección y confirmación.
 - `app/api/admin/book-import/route.ts` y `data/admin-request.ts`: recepción del archivo y comprobación de permisos.
-- `data/book-import.ts` y `data/book-import-csv.ts`: columnas, validación de filas, detección de duplicados y lector CSV.
+- `data/book-import.ts` y `data/book-import-csv.ts`: columnas, validación de filas, detección de duplicados y lector CSV. `data/book-cover-files.ts` descarga y valida las portadas.
 
 ## Cómo comprobar el funcionamiento
 
@@ -32,12 +33,14 @@ Añadir varios libros al catálogo desde una hoja de cálculo, con revisión de 
 2. Añade filas de prueba y guarda como «CSV UTF-8». En Excel, configura la columna ISBN como texto antes de rellenarla para conservar los ceros iniciales.
 3. Selecciona el archivo. Prueba un género inexistente y un ISBN repetido. Comprueba que se muestran las incidencias, que la fila con género erróneo se puede corregir y que no se han añadido libros al catálogo todavía.
 4. Pulsa «Importar N libros» y confirma. Comprueba el resultado de cada fila y abre una ficha desde «Editar libro guardado». Si vuelves a subir el mismo CSV, los registros ya añadidos deben aparecer como duplicados.
+5. Prueba una fila con una URL directa de portada, `4,25` en `rating` y un enlace de Goodreads en `rating_source_url`. Si la portada no se puede descargar, corrige la URL o deja ese campo vacío y reintenta.
 
 ## Pruebas realizadas y resultados
 
 - `npm run lint`, `npm run typecheck` y `npm run build` correctos.
 - Chrome con Supabase simulado: plantilla descargable, vista previa en móvil, archivo vacío, CSV mal formado, límites y permisos, separadores y celdas entre comillas, corrección de filas, cancelación sin escrituras, duplicados, fallo parcial, reintento y apertura de un libro importado.
+- Chrome con Supabase simulado: descarga de una portada de Goodreads y copia al almacenamiento, puntuaciones con coma y punto, enlace sin puntuación y corrección de una fila cuya URL no devolvía una imagen.
 
 ## Limitaciones o tareas pendientes
 
-La importación directa de `.xlsx` queda pendiente de aprobar una biblioteca lectora. Esta versión admite los CSV exportados desde Excel. No importa archivos de portada; se pueden añadir después en el editor normal.
+La importación directa de `.xlsx` queda pendiente de aprobar una biblioteca lectora. Esta versión admite los CSV exportados desde Excel.
