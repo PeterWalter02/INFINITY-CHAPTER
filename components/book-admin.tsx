@@ -9,6 +9,7 @@ import { DuplicateBookIsbnError } from "../data/supabase-catalog";
 import { AdminBookCompletion } from "./admin-book-completion";
 import { AdminBookImport } from "./admin-book-import";
 import { AdminBookLookup } from "./admin-book-lookup";
+import { AdminCoverBackfill } from "./admin-cover-backfill";
 import { useAuth } from "./auth-provider";
 import { BookCover } from "./book-cover";
 import { useCatalog } from "./catalog-provider";
@@ -17,6 +18,7 @@ import { Icon } from "./icon";
 const adminSections = [
   { id: "books", label: "Libros", icon: "book" },
   { id: "genres", label: "Géneros", icon: "menu" },
+  { id: "completion", label: "Completar catálogo", icon: "sparkles" },
 ] as const;
 
 type AdminSection = (typeof adminSections)[number]["id"];
@@ -105,7 +107,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
   const [genreNotice, setGenreNotice] = useState("");
   const editorHeading = useRef<HTMLHeadingElement>(null);
   const genresHeading = useRef<HTMLHeadingElement>(null);
-  const sectionTabs = useRef<Record<AdminSection, HTMLButtonElement | null>>({ books: null, genres: null });
+  const sectionTabs = useRef<Partial<Record<AdminSection, HTMLButtonElement | null>>>({});
   const focusedEditor = useRef(false);
   const requestedBook = books.find((book) => book.id === initialBookId);
   const activeEditor = editor ?? (requestedBook && bookEditor(requestedBook));
@@ -139,11 +141,13 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
   }, [dirty]);
 
   function navigateSections(event: KeyboardEvent<HTMLButtonElement>) {
-    const next = event.key === "Home" ? "books"
-      : event.key === "End" ? "genres"
-      : event.key === "ArrowLeft" || event.key === "ArrowRight" ? (section === "books" ? "genres" : "books")
-      : undefined;
-    if (!next) return;
+    const index = adminSections.findIndex(({ id }) => id === section);
+    const count = adminSections.length;
+    const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? count - 1
+      : event.key === "ArrowRight" ? (index + 1) % count
+      : event.key === "ArrowLeft" ? (index + count - 1) % count : -1;
+    if (nextIndex < 0) return;
+    const { id: next } = adminSections[nextIndex];
     event.preventDefault();
     setSection(next);
     sectionTabs.current[next]?.focus();
@@ -242,7 +246,8 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
     try {
       const pendingCover = lookupCover;
       const book = await saveBook({ ...draft, title, author, rating: rating === "" ? undefined : Number(rating) },
-        coverFile ?? (pendingCover ? () => copyOpenLibraryCover(pendingCover, session?.access_token) : null));
+        coverFile ?? (pendingCover ? () => copyOpenLibraryCover(pendingCover, session?.access_token) : null),
+        Boolean(activeEditor.original.coverPath && !draft.coverPath));
       resetEditor(book);
       setNotice(`«${book.title}» se ha guardado en el catálogo compartido.`);
     } catch (reason) {
@@ -561,6 +566,11 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
               </fieldset>
             </div>
           </form>
+        </div>
+      )}
+      {status === "ready" && session && (
+        <div id="admin-section-completion" role="tabpanel" aria-labelledby="admin-tab-completion" hidden={section !== "completion"} tabIndex={0}>
+          <AdminCoverBackfill key={session.user.id} token={session.access_token} />
         </div>
       )}
     </>

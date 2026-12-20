@@ -85,6 +85,8 @@ function titleBase(value: string) {
   return normalizeCompletionText(value.split(/[:(\[]/)[0] ?? value);
 }
 
+const missingCoverFilter = "cover_image.is.null,cover_image.eq.";
+
 export function matchesBookIdentity(book: Pick<MissingCoverBook, "title" | "author" | "isbn">, candidate: Pick<CompletionEdition, "title" | "author" | "isbn">) {
   const normalizedBookTitle = normalizeCompletionText(book.title);
   const normalizedCandidateTitle = normalizeCompletionText(candidate.title);
@@ -435,7 +437,7 @@ export async function fetchBooksMissingCovers(
   for (let offset = 0; ; offset += pageSize) {
     let query = db.from("books")
       .select("id,title,author,isbn,language,publisher,cover_image")
-      .or("cover_image.is.null,cover_image.eq.")
+      .or(missingCoverFilter)
       .order("title")
       .order("id")
       .range(offset, offset + pageSize - 1);
@@ -482,7 +484,7 @@ export function createSupabaseBackfillPersistence(db: SupabaseClient): BackfillP
       const { data, error } = await db.from("books")
         .update({ cover_image: coverPath })
         .eq("id", bookId)
-        .is("cover_image", null)
+        .or(missingCoverFilter)
         .select("id,cover_image")
         .maybeSingle();
       if (error) throw new Error(`Error al actualizar books: ${error.message}`);

@@ -10,7 +10,8 @@ const CatalogContext = createContext<{
   status: "loading" | "ready" | "unavailable";
   refresh: () => void;
   updateSavedBooks: (saved: readonly CatalogBook[]) => void;
-  saveBook: (book: CatalogBook, cover: BookCoverUpload) => Promise<CatalogBook>;
+  updateSavedCover: (id: string, coverPath: string, coverImage: string) => void;
+  saveBook: (book: CatalogBook, cover: BookCoverUpload, removeCover?: boolean) => Promise<CatalogBook>;
   deleteBook: (id: string) => Promise<void>;
   saveGenre: (genre: Genre, originalId?: string) => Promise<Genre>;
   deleteGenre: (id: string) => Promise<void>;
@@ -47,8 +48,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     };
   }, [refresh]);
 
-  async function saveBook(book: CatalogBook, cover: BookCoverUpload) {
-    const saved = await persistBook(book, cover);
+  async function saveBook(book: CatalogBook, cover: BookCoverUpload, removeCover?: boolean) {
+    const saved = await persistBook(book, cover, removeCover);
     updateSavedBooks([saved]);
     return saved;
   }
@@ -58,6 +59,10 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     if (updatedIds.size) setBooks((current) => [...current.filter(({ id }) => !updatedIds.has(id)), ...saved]
       .sort((a, b) => a.title.localeCompare(b.title, "es")));
     refresh();
+  }
+
+  function updateSavedCover(id: string, coverPath: string, coverImage: string) {
+    setBooks((current) => current.map((book) => book.id === id && !book.coverPath ? { ...book, coverPath, coverImage } : book));
   }
 
   async function deleteBook(id: string) {
@@ -80,7 +85,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     refresh();
   }
 
-  return <CatalogContext.Provider value={{ books, genres, status: supabase ? status : "unavailable", refresh, updateSavedBooks, saveBook, deleteBook, saveGenre, deleteGenre }}>{children}</CatalogContext.Provider>;
+  return <CatalogContext.Provider value={{ books, genres, status: supabase ? status : "unavailable", refresh, updateSavedBooks, updateSavedCover, saveBook, deleteBook, saveGenre, deleteGenre }}>{children}</CatalogContext.Provider>;
 }
 
 export function useCatalog() {

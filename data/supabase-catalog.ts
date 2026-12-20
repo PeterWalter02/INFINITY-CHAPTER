@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { coverTones, genreIcons, genreTones, httpsUrl, readingStoreKeys, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type Genre, type ReadingLinks } from "./catalog";
+import { coverTones, genreIcons, genreTones, httpsUrl, readingStoreKeys, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type CoverTone, type Genre, type ReadingLinks } from "./catalog";
 import { normalizeIsbn } from "./isbn";
 import { coverExtension, maxCoverSize } from "./book-cover-files";
 import type { CompletionPatch } from "./book-completion";
@@ -162,7 +162,7 @@ async function checkDuplicateIsbn(isbn: string, currentId: string) {
   if (data && data.id !== currentId) throw new DuplicateBookIsbnError(toBook(data));
 }
 
-export async function persistBook(book: CatalogBook, cover: BookCoverUpload) {
+export async function persistBook(book: CatalogBook, cover: BookCoverUpload, removeCover = false) {
   const db = client();
   await requireEditor(db);
 
@@ -199,7 +199,7 @@ export async function persistBook(book: CatalogBook, cover: BookCoverUpload) {
   if (isbn) await checkDuplicateIsbn(isbn, book.id);
   const id = book.id || crypto.randomUUID();
   const coverFile = typeof cover === "function" ? await cover() : cover;
-  const coverPath = coverFile ? await uploadBookCover(db, id, coverFile) : book.coverPath ?? null;
+  const coverPath = coverFile ? await uploadBookCover(db, id, coverFile) : null;
 
   const values = {
     title: book.title,
@@ -216,13 +216,24 @@ export async function persistBook(book: CatalogBook, cover: BookCoverUpload) {
     rating: book.rating ?? null,
     rating_source_url: source || null,
     reading_links: links,
-    cover_image: coverPath,
+    // Saving other fields must not undo a cover added while the editor was open.
+    ...(!book.id || coverFile || removeCover ? { cover_image: coverPath } : {}),
   };
   const table = db.from("books");
   const query = book.id ? table.update(values).eq("id", id) : table.insert({ id, ...values });
   const { data, error } = await query.select(bookColumns).single();
   if (error?.code === "23505" && isbn) await checkDuplicateIsbn(isbn, book.id);
   if (error) throw new Error("No se pudo guardar el libro. Comprueba la conexión y que tu cuenta siga autorizada.");
+  return toBook(data);
+}
+
+export async function persistBookCoverTone(id: string, tone: CoverTone) {
+  if (!Object.hasOwn(coverTones, tone)) throw new Error("Elige un color de portada de la lista.");
+  const db = client();
+  await requireEditor(db);
+
+  const { data, error } = await db.from("books").update({ tone }).eq("id", id).select(bookColumns).maybeSingle();
+  if (error || !data) throw new Error("No se pudo guardar el fondo. Comprueba que el libro siga en el catálogo y vuelve a intentarlo.");
   return toBook(data);
 }
 

@@ -20,6 +20,7 @@ const {
   matchesBookIdentity,
   runCoverBackfill,
 } = await import("../data/cover-backfill.ts");
+const { POST: searchAdminCover } = await import("../app/api/admin/cover-backfill/route.ts");
 
 function makePng(width, height, totalBytes = 2500) {
   const bytes = new Uint8Array(totalBytes);
@@ -234,4 +235,87 @@ test("runCoverBackfill respeta --dry-run, solo actualiza cover_image y no sobres
     bookId: "11111111-1111-4111-8111-111111111111",
     coverPath: "11111111-1111-4111-8111-111111111111/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.jpg",
   }]);
+});
+
+test("la búsqueda del panel exige permiso, usa la sesión de Supabase y no pisa una portada concurrente", async (t) => {
+  const origin = "https://supabase.example.test";
+  const bookId = "11111111-1111-4111-8111-111111111111";
+  const isbn = "9788497596824";
+  const png = makePng(300, 450);
+  const patches = [];
+  let coverImage = "";
+  let concurrentCover;
+  let calls = 0;
+  const previousUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const previousKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = origin;
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "test-publishable-key";
+  t.after(() => {
+    if (previousUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = previousKey;
+  });
+
+  t.mock.method(globalThis, "fetch", async (input, init) => {
+    calls++;
+    const url = new URL(input);
+    const headers = new Headers(init.headers);
+    if (url.pathname === "/rest/v1/rpc/can_edit_catalog") {
+      assert.equal(url.origin, origin);
+      return Response.json(headers.get("authorization") === "Bearer editor-session");
+    }
+    if (url.hostname === "openlibrary.org" && url.pathname === "/search.json") {
+      assert.equal(url.searchParams.get("isbn"), isbn);
+      return Response.json({ docs: [{ key: "/works/OL1W", title: "Dune", author_name: ["Frank Herbert"],
+        editions: { docs: [{ key: "/books/OL1M", isbn: [isbn], cover_i: 555 }] } }] });
+    }
+    if (url.hostname === "covers.openlibrary.org" || url.pathname.startsWith("/storage/v1/object/public/book-covers/")) {
+      assert.equal(headers.has("authorization"), false);
+      return new Response(png, { headers: { "content-type": "image/png" } });
+    }
+    assert.equal(url.origin, origin);
+    assert.equal(headers.get("authorization"), "Bearer editor-session");
+    if (url.pathname.startsWith("/storage/v1/object/book-covers/")) {
+      assert.equal(init.method, "POST");
+      return Response.json({ Key: url.pathname });
+    }
+    assert.equal(url.pathname, "/rest/v1/books");
+    assert.equal(url.searchParams.get("id"), `eq.${bookId}`);
+    assert.equal(url.searchParams.get("or"), "(cover_image.is.null,cover_image.eq.)");
+    if (init.method === "PATCH") {
+      const patch = JSON.parse(init.body);
+      patches.push(patch);
+      if (concurrentCover) coverImage = concurrentCover;
+      if (coverImage) return Response.json([]);
+      coverImage = patch.cover_image;
+      return Response.json([{ id: bookId, cover_image: coverImage }]);
+    }
+    return Response.json(coverImage ? [] : [{ id: bookId, title: "Dune", author: "Frank Herbert", isbn, cover_image: coverImage }]);
+  });
+
+  function request(token, id = bookId) {
+    return searchAdminCover(new Request(`http://localhost/api/admin/cover-backfill?bookId=${id}`, {
+      method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {},
+    }));
+  }
+
+  assert.equal((await request()).status, 401);
+  assert.equal(calls, 0);
+  assert.equal((await request("reader-session")).status, 403);
+  assert.equal((await request("editor-session", "invalid")).status, 400);
+  assert.equal(calls, 2);
+
+  const result = await (await request("editor-session")).json();
+  assert.equal(result.status, "updated");
+  assert.match(result.coverPath, new RegExp(`^${bookId}/[0-9a-f-]{36}\\.png$`));
+  assert.equal(result.coverImage, `${origin}/storage/v1/object/public/book-covers/${result.coverPath}`);
+  assert.deepEqual(patches, [{ cover_image: result.coverPath }]);
+  assert.deepEqual(await (await request("editor-session")).json(), { status: "skipped-existing" });
+
+  coverImage = null;
+  concurrentCover = `${bookId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`;
+  assert.deepEqual(await (await request("editor-session")).json(), { status: "skipped-existing" });
+  assert.equal(patches.length, 2);
+  assert.equal(coverImage, concurrentCover);
 });
