@@ -28,7 +28,10 @@ export async function POST(request: Request) {
     if (result?.status === "updated") {
       return Response.json({ status: result.status, coverPath: result.coverPath, coverImage: result.publicUrl });
     }
-    return Response.json({ status: result?.status ?? "skipped-existing" });
+    if (result?.status === "not-found" || result?.status === "error") {
+      return Response.json({ status: result.status, reason: result.reason ?? "No se pudo completar la búsqueda de este libro." });
+    }
+    return Response.json({ status: "skipped-existing" });
   } catch {
     return Response.json({ error: "No se pudo consultar el libro. Inténtalo de nuevo." }, { status: 502 });
   }

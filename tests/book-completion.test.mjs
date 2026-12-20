@@ -221,8 +221,9 @@ test("el guardado de Supabase sube la portada al bucket actual y solo escribe la
     if (method === "GET") return json([row]);
     assert.equal(method, "PATCH");
     assert.equal(url.searchParams.get("id"), `eq.${book.id}`);
-    assert.equal(url.searchParams.get("reading_links"), `eq.${JSON.stringify(row.reading_links)}`);
     write = JSON.parse(init.body);
+    if (write.reading_links) assert.equal(url.searchParams.get("reading_links"), `eq.${JSON.stringify(row.reading_links)}`);
+    if (write.cover_image) assert.equal(url.searchParams.get("cover_image"), row.cover_image ? `eq.${row.cover_image}` : "is.null");
     return json(conflict ? [] : [{ ...row, ...write }]);
   });
   const { persistBookCompletion } = await import("../data/supabase-catalog.ts");
@@ -235,4 +236,15 @@ test("el guardado de Supabase sube la portada al bucket actual y solo escribe la
   assert.equal(result.book.featured, true);
   conflict = true;
   await assert.rejects(persistBookCompletion(original, { readingLinks: { goodreads } }, null), /cambió después de la vista previa/);
+
+  conflict = false;
+  row.cover_image = null;
+  const missing = { ...original, coverPath: undefined };
+  const manual = await persistBookCompletion(missing, {}, cover);
+  assert.deepEqual(write, { cover_image: coverPath });
+  assert.equal(manual.book.coverPath, coverPath);
+  row.cover_image = manual.book.coverPath;
+  coverPath = undefined;
+  await assert.rejects(persistBookCompletion(missing, {}, cover), /cambió después de la vista previa/);
+  assert.equal(coverPath, undefined);
 });

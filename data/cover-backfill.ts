@@ -260,6 +260,7 @@ export async function downloadValidatedOpenLibraryCover(
   const contact = process.env.OPEN_LIBRARY_CONTACT_EMAIL;
   const headers = { "User-Agent": `Infinity-Chapter${contact ? ` (${contact})` : ""}` };
   let bestFallback: ValidatedCoverImage | null = null;
+  let unavailable = false;
 
   for (const size of ["L", "M"] as const) {
     const fileName = `${String(coverId).padStart(10, "0")}-${size}.jpg`;
@@ -272,7 +273,11 @@ export async function downloadValidatedOpenLibraryCover(
           redirect: "manual",
           signal: AbortSignal.timeout(10000),
           cache: "no-store",
+        }).catch(() => {
+          unavailable = true;
+          return undefined;
         });
+        if (!next) break;
         if (![301, 302, 303, 307, 308].includes(next.status)) {
           response = next;
           break;
@@ -285,6 +290,7 @@ export async function downloadValidatedOpenLibraryCover(
         currentUrl = resolved;
       }
       if (!response || !response.ok || !response.body) {
+        if (response && ([401, 403, 429].includes(response.status) || response.status >= 500)) unavailable = true;
         await response?.body?.cancel();
         continue;
       }
@@ -311,10 +317,11 @@ export async function downloadValidatedOpenLibraryCover(
       if (!bestFallback || validated.width * validated.height > bestFallback.width * bestFallback.height) {
         bestFallback = validated;
       }
-    } catch {
-      continue;
+    } catch (error) {
+      if (error instanceof TypeError || error instanceof DOMException) unavailable = true;
     }
   }
+  if (!bestFallback && unavailable) throw new Error("El servidor de portadas de Open Library no respondió correctamente.");
   return bestFallback;
 }
 
@@ -344,41 +351,50 @@ export type CoverLookupServices = {
 const defaultLookupServices: CoverLookupServices = {
   searchOpenLibrary: searchOpenLibraryEditions,
   getOpenLibraryDetails: async (workId, editionId, isbn) => {
-    const { metadata } = await openLibraryCompletionDetails(workId, editionId, isbn, false);
+    const { metadata, warnings } = await openLibraryCompletionDetails(workId, editionId, isbn, false);
+    if (!metadata.coverId && warnings.length) throw new Error("No se pudo comprobar el registro de Open Library.");
     return { coverId: metadata.coverId };
   },
   searchGoogleBooks,
   downloadCover: (coverId) => downloadValidatedOpenLibraryCover(coverId),
 };
 
-export async function findAndValidateBookCover(
+type CoverLookupOutcome = { status: "found"; cover: ValidatedCoverImage; coverId: number; source: string }
+  | { status: "not-found" | "error"; reason: string };
+
+async function lookupBookCover(
   book: MissingCoverBook,
   services: CoverLookupServices = defaultLookupServices,
-): Promise<{ cover: ValidatedCoverImage; coverId: number; source: string } | null> {
+): Promise<CoverLookupOutcome> {
   const normalizedIsbn = book.isbn ? normalizeIsbn(book.isbn) : undefined;
   const identity: CompletionIdentity = { title: book.title, author: book.author, isbn: normalizedIsbn };
   const collected: CompletionEdition[] = [];
+  let lookupError: string | undefined;
+  async function attempt<T>(query: () => Promise<T>, reason: string) {
+    try { return await query(); }
+    catch { lookupError ??= reason; }
+  }
+  const searchLibrary = (query: CompletionIdentity) => attempt(() => services.searchOpenLibrary(query),
+    "No se pudo completar la consulta a Open Library. Puedes reintentarlo más tarde.");
 
   // 1. Open Library by ISBN (if present), otherwise by title + author.
-  const openLibraryCandidates = await services.searchOpenLibrary(identity).catch(() => []);
-  collected.push(...openLibraryCandidates);
+  collected.push(...(await searchLibrary(identity) ?? []));
 
   // 2. If ISBN yielded nothing in Open Library, retry by title + author.
   if (normalizedIsbn && !collected.some((candidate) => matchesBookIdentity(book, candidate) && candidate.coverId)) {
-    const byTitleAuthor = await services.searchOpenLibrary({ title: book.title, author: book.author }).catch(() => []);
-    collected.push(...byTitleAuthor);
+    collected.push(...(await searchLibrary({ title: book.title, author: book.author }) ?? []));
   }
 
   // 3. Google Books bibliographic metadata fallback (only metadata/ISBNs, never downloading Google images).
   const hasMatchingWithCover = collected.some((candidate) => matchesBookIdentity(book, candidate) && candidate.coverId);
   if (!hasMatchingWithCover && process.env.GOOGLE_BOOKS_API_KEY) {
-    const googleCandidates = await services.searchGoogleBooks(identity).catch(() => []);
+    const googleCandidates = await attempt(() => services.searchGoogleBooks(identity),
+      "No se pudo completar la consulta de apoyo a Google Books. Puedes reintentarlo más tarde.") ?? [];
     const matchingGoogle = googleCandidates.filter((candidate) => matchesBookIdentity(book, candidate));
     const discoveredIsbns = [...new Set(matchingGoogle.map((candidate) => candidate.isbn).filter((value): value is string => !!value))];
     for (const candidateIsbn of discoveredIsbns.slice(0, 3)) {
       if (candidateIsbn === normalizedIsbn) continue;
-      const byGoogleIsbn = await services.searchOpenLibrary({ title: book.title, author: book.author, isbn: candidateIsbn }).catch(() => []);
-      collected.push(...byGoogleIsbn);
+      collected.push(...(await searchLibrary({ title: book.title, author: book.author, isbn: candidateIsbn }) ?? []));
     }
   }
 
@@ -396,7 +412,9 @@ export async function findAndValidateBookCover(
   for (const candidate of ranked) {
     if (!candidate.coverId && candidate.workId && inspectedDetails < 3) {
       inspectedDetails++;
-      const details = await services.getOpenLibraryDetails(candidate.workId, candidate.editionId, candidate.isbn).catch(() => undefined);
+      const { workId, editionId, isbn } = candidate;
+      const details = await attempt(() => services.getOpenLibraryDetails(workId, editionId, isbn),
+        "No se pudo comprobar una ficha de Open Library. Puedes reintentarlo más tarde.");
       if (details?.coverId) candidate.coverId = details.coverId;
     }
   }
@@ -405,12 +423,30 @@ export async function findAndValidateBookCover(
   for (const candidate of ranked) {
     if (!candidate.coverId || triedCoverIds.has(candidate.coverId)) continue;
     triedCoverIds.add(candidate.coverId);
-    const cover = await services.downloadCover(candidate.coverId);
+    const { coverId } = candidate;
+    const cover = await attempt(() => services.downloadCover(coverId),
+      "No se pudo consultar el servidor de imágenes de Open Library. Puedes reintentarlo más tarde.");
     if (cover) {
-      return { cover, coverId: candidate.coverId, source: candidate.url };
+      return { status: "found", cover, coverId, source: candidate.url };
     }
   }
-  return null;
+
+  if (lookupError) return { status: "error", reason: lookupError };
+  const otherEdition = normalizedIsbn && collected.some((candidate) => candidate.isbn
+    && normalizeIsbn(candidate.isbn) !== normalizedIsbn && matchesBookIdentity({ ...book, isbn: undefined }, candidate));
+  const reason = triedCoverIds.size ? "Las imágenes de la edición no estaban disponibles o no cumplían los requisitos de portada."
+    : otherEdition ? "Se encontraron ediciones con otro ISBN, pero ninguna portada para la edición del catálogo."
+    : ranked.length ? "Se encontró el libro, pero Open Library no proporciona una imagen de portada para esa edición."
+    : collected.length ? "Los resultados no coincidían con el título y la autoría del libro."
+    : "Open Library no devolvió resultados para este libro.";
+  return { status: "not-found", reason };
+}
+
+export async function findAndValidateBookCover(book: MissingCoverBook, services?: CoverLookupServices) {
+  const result = await lookupBookCover(book, services);
+  if (result.status !== "found") return null;
+  const { cover, coverId, source } = result;
+  return { cover, coverId, source };
 }
 
 export async function verifyPublicCoverUrl(url: string, fetchImpl: typeof fetch = fetch) {
@@ -519,11 +555,12 @@ export async function runCoverBackfill(
     }
 
     try {
-      const match = await findAndValidateBookCover(book, deps.lookup);
-      if (!match) {
-        notFound++;
-        log(`[SIN PORTADA] ${book.title} — ${book.author}`);
-        results.push({ id: book.id, title: book.title, author: book.author, status: "not-found", reason: "No se encontró una portada válida." });
+      const match = await lookupBookCover(book, deps.lookup);
+      if (match.status !== "found") {
+        if (match.status === "error") errors++;
+        else notFound++;
+        log(`[${match.status === "error" ? "ERROR" : "SIN PORTADA"}] ${book.title}: ${match.reason}`);
+        results.push({ id: book.id, title: book.title, author: book.author, status: match.status, reason: match.reason });
         continue;
       }
 
@@ -586,7 +623,7 @@ export async function runCoverBackfill(
       errors++;
       const message = reason instanceof Error ? reason.message : "Error inesperado procesando el libro.";
       log(`[ERROR] ${book.title}: ${message}`);
-      results.push({ id: book.id, title: book.title, author: book.author, status: "error", reason: message });
+      results.push({ id: book.id, title: book.title, author: book.author, status: "error", reason: "No se pudo guardar la portada de este libro." });
     }
   }
 

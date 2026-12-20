@@ -74,7 +74,10 @@
 .admin-cover-tone { margin-block-start: 4px; }
 .admin-cover-tone summary { width: fit-content; padding-block: 6px; cursor: pointer; color: var(--forest); font-size: .82rem; font-weight: 800; }
 .admin-cover-tone form { gap: 7px; margin-block-start: 4px; }
-.admin-cover-results-list .admin-error { color: var(--rose-ink); }
+.admin-cover-results .admin-error { color: var(--rose-ink); }
+.admin-cover-pending .admin-import-rows { margin-block-start: 8px; }
+.admin-cover-pending h4 { font-size: .9rem; font-weight: 800; }
+.admin-cover-upload { grid-template-columns: minmax(0, 24rem) auto; align-items: end; justify-content: start; }
 .admin-editor-context { margin-block: -10px 15px; overflow-wrap: anywhere; }
 .admin-library-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-block-end: 17px; }
 .admin-library-heading h2 { margin: 0; }
@@ -133,7 +136,7 @@
 
 @media (max-width: 620px) {
   .admin-editor-grid, .admin-genres-grid { grid-template-columns: minmax(0, 1fr); }
-  .admin-import-upload { grid-template-columns: minmax(0, 1fr); }
+  .admin-import-upload, .admin-cover-upload { grid-template-columns: minmax(0, 1fr); }
   .admin-lookup .admin-lookup-fields { grid-template-columns: minmax(0, 1fr); }
 }
 
