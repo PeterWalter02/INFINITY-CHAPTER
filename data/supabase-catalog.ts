@@ -136,8 +136,10 @@ export async function findPublicBook(id: string) {
 }
 
 export class DuplicateBookIsbnError extends Error {
-  constructor(readonly book: CatalogBook) {
+  readonly book: CatalogBook;
+  constructor(book: CatalogBook) {
     super(`El ISBN ya pertenece a «${book.title}». Puedes abrir esa ficha para editarla.`);
+    this.book = book;
   }
 }
 

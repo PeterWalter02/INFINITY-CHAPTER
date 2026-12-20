@@ -1,5 +1,6 @@
 import { checkAdminRequest } from "../../../../data/admin-request";
 import { compactIsbn, normalizeIsbn } from "../../../../data/isbn";
+import type { SearchQuery } from "../../../../data/book-completion";
 import { openLibraryDetails, searchOpenLibrary, validEditionId, validWorkId } from "../../../../data/open-library";
 
 export async function GET(request: Request) {
@@ -28,7 +29,11 @@ export async function GET(request: Request) {
     if (/^(\d{9}[\dX]|\d{13})$/.test(compact) && !isbn) {
       return Response.json({ error: "El ISBN no es válido. Comprueba los números e inténtalo de nuevo." }, { status: 400 });
     }
-    return Response.json(await searchOpenLibrary(query, author, isbn));
+    const search: SearchQuery = {
+      title: query, author, isbn: isbn ?? undefined,
+      strategy: "legacy", titleOnly: !author,
+    };
+    return Response.json(await searchOpenLibrary(search, request.signal));
   } catch {
     return Response.json({ error: "Open Library no está disponible ahora. Reintenta o usa «Nuevo libro» para rellenar la ficha a mano." }, { status: 502 });
   }

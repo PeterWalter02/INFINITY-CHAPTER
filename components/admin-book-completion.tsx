@@ -2,15 +2,18 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { applyCompletionBatch, assessCompletion, completionDraft, completionFields, completionLabels, completionStores, currentCompletionValue, missingCompletionFields, movableGoodreadsSource, normalizeCompletionText, offersExternalMetadata,
-  type CompletionDetails, type CompletionEdition, type CompletionJob, type CompletionOutcome, type CompletionSearch } from "../data/book-completion";
+import { applyCompletionBatch, assessCompletion, completionDraft, completionFields, completionLabels, completionStores, currentCompletionValue, missingCompletionFields, movableGoodreadsSource, normalizeCompletionText, offersExternalMetadata, purchaseLinks,
+  type CompletionDetails, type CompletionDiagnostic, type CompletionEdition, type CompletionJob, type CompletionOutcome, type CompletionSearch, type ConfidenceBand } from "../data/book-completion";
 import { downloadImportCover } from "../data/book-cover-files";
-import { copyOpenLibraryCover, openLibraryCover } from "../data/book-lookup";
+import { copyCoverCandidates, copyOpenLibraryCover, openLibraryCover } from "../data/book-lookup";
 import { httpsUrl, readingUrl, type CatalogBook } from "../data/catalog";
 import { persistBookCompletion } from "../data/supabase-catalog";
 import { BookCover } from "./book-cover";
 
-type Preview = CompletionJob & { candidates: CompletionEdition[]; edition: string; warnings: string[]; searchWarnings: string[]; outcome?: CompletionOutcome };
+type Preview = CompletionJob & { candidates: CompletionEdition[]; edition: string; warnings: string[]; searchWarnings: string[];
+  diagnostic?: CompletionDiagnostic; decision?: string; confidence?: number; band?: ConfidenceBand;
+  fieldSources?: Record<string, string>; synopsisLanguage?: string; reviewLinks?: { goodreads: string };
+  otherEdition?: boolean; outcome?: CompletionOutcome };
 type Filter = "all" | "incomplete" | "cover" | "synopsis" | "rating" | "links";
 type Activity = { label: string; done: number; total: number };
 
@@ -20,7 +23,9 @@ const filterOptions: Record<Filter, string> = {
 const outcomeLabels: Record<CompletionOutcome["status"], string> = {
   saved: "Actualizado", unchanged: "Sin cambios", "no-data": "Sin datos nuevos", "not-found": "No encontrado", error: "Con errores",
 };
+const bandLabels: Record<ConfidenceBand, string> = { alta: "Alta", media: "Media", baja: "Baja" };
 const manual = "manual";
+const batchSize = 3;
 
 async function lookup<T>(params: URLSearchParams, token: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(`/api/admin/book-completion?${params}`, { headers: { authorization: `Bearer ${token}` }, signal });
@@ -32,11 +37,12 @@ async function lookup<T>(params: URLSearchParams, token: string, signal: AbortSi
 }
 
 function message(error: unknown) { return error instanceof Error ? error.message : "Ha ocurrido un error inesperado."; }
+function unique(values: readonly string[]) { return [...new Set(values.filter(Boolean))]; }
 
 async function chooseEdition(row: Preview, id: string, overwrite: boolean, token: string, signal: AbortSignal): Promise<Preview> {
   const candidate = row.candidates.find((entry) => entry.id === id);
   if (!candidate) return { ...row, edition: id, pendingReview: id !== manual, draft: completionDraft(row.book, {}, overwrite),
-    coverId: undefined, automaticCover: undefined, warnings: row.searchWarnings };
+    coverId: undefined, automaticCover: undefined, coverCandidates: undefined, fieldSources: undefined, warnings: row.searchWarnings };
   let metadata = candidate;
   let warnings = row.searchWarnings;
   if (candidate.workId) {
@@ -53,23 +59,34 @@ async function chooseEdition(row: Preview, id: string, overwrite: boolean, token
     metadata = { ...candidate, ...defined };
     warnings = [...warnings, ...details.warnings];
   }
-  const automaticCover = metadata.coverId ? openLibraryCover(metadata.coverId) : undefined;
-  return { ...row, edition: id, pendingReview: false, warnings, coverId: metadata.coverId, automaticCover,
+  const automaticCover = metadata.coverCandidates?.[0]?.url ?? (metadata.coverId ? openLibraryCover(metadata.coverId) : undefined);
+  return { ...row, edition: id, pendingReview: false, warnings, confidence: metadata.confidence, band: metadata.band,
+    fieldSources: metadata.fieldSources, synopsisLanguage: metadata.synopsisLanguage,
+    otherEdition: metadata.otherEdition, coverId: metadata.coverId, automaticCover, coverCandidates: metadata.coverCandidates,
     draft: completionDraft(row.book, metadata, overwrite, automaticCover) };
 }
 
-async function previewBook(book: CatalogBook, overwrite: boolean, token: string, signal: AbortSignal): Promise<Preview> {
+async function previewBook(book: CatalogBook, overwrite: boolean, token: string, signal: AbortSignal, options: { wide?: boolean; refresh?: boolean } = {}): Promise<Preview> {
   const base: Preview = { book, include: true, draft: completionDraft(book, {}, overwrite), candidates: [], edition: manual,
-    warnings: [], searchWarnings: [], lookup: "not-needed" };
+    warnings: [], searchWarnings: [], lookup: "not-needed", reviewLinks: { goodreads: "" } };
   if (!offersExternalMetadata(book, overwrite)) return base;
   const params = new URLSearchParams({ title: book.title, author: book.author });
   if (book.isbn) params.set("isbn", book.isbn);
+  if (options.wide) params.set("wide", "1");
+  if (options.refresh) params.set("refresh", "1");
   let row = base;
   try {
     const result = await lookup<CompletionSearch>(params, token, signal);
-    const { candidates, suggestedId, warnings } = result;
-    row = { ...base, candidates, edition: candidates.length ? "" : manual, pendingReview: candidates.length > 0,
-      lookup: candidates.length ? "found" : warnings.length ? "error" : "not-found", warnings, searchWarnings: warnings };
+    const { candidates, suggestedId, warnings, diagnostic } = result;
+    const responded = diagnostic?.sourceResponses.some((source) => source.status === "ok" && source.count > 0);
+    const top = candidates[0];
+    row = { ...base, candidates, edition: candidates.length ? suggestedId ?? "" : manual,
+      pendingReview: candidates.length ? !suggestedId : !!responded,
+      lookup: candidates.length || responded ? "found" : warnings.length ? "error" : "not-found",
+      warnings, searchWarnings: warnings, diagnostic, decision: diagnostic?.decision,
+      confidence: result.confidence ?? top?.confidence, band: result.band ?? top?.band,
+      fieldSources: top?.fieldSources, synopsisLanguage: top?.synopsisLanguage,
+      otherEdition: result.otherEdition, reviewLinks: result.reviewLinks };
     if (suggestedId) return await chooseEdition(row, suggestedId, overwrite, token, signal);
     return row;
   } catch (error) {
@@ -93,30 +110,64 @@ function SelectAllCheckbox({ label, selected, total, onChange }: { label: string
   </label>;
 }
 
-function PreviewRow({ row, overwrite, onEdit, onEdition }: { row: Preview; overwrite: boolean;
-  onEdit: (changes: Partial<Preview>) => void; onEdition: (id: string) => void }) {
+function Diagnostics({ diagnostic }: { diagnostic: CompletionDiagnostic }) {
+  return <details className="admin-completion-diagnostic">
+    <summary>Registro de diagnóstico</summary>
+    <p className="admin-help">{diagnostic.decision}</p>
+    {diagnostic.sourceResponses.map((source) => <p key={source.source} className="admin-help">
+      {source.source}: {source.status === "ok" ? `${source.count} candidatos` : source.status === "empty" ? "sin resultados"
+        : source.status === "limit" ? "límite de API" : "error"}{source.error ? ` · ${source.error}` : ""}
+    </p>)}
+    {diagnostic.steps.length > 0 && <ul className="admin-completion-trace">
+      {diagnostic.steps.map((step, index) => <li key={`${step.strategy}-${step.source}-${index}`}>
+        <strong>{step.description}</strong> · {step.source} · {step.status === "ok" ? `${step.count} resultados`
+          : step.status === "empty" ? "vacío" : step.status === "limit" ? "límite" : step.status === "cache" ? "caché" : "error"}
+        {step.detail ? ` · ${step.detail}` : ""}
+      </li>)}
+    </ul>}
+    {diagnostic.candidates.length > 0 && <ul className="admin-completion-trace">
+      {diagnostic.candidates.map((candidate) => <li key={candidate.id}>
+        <strong>{candidate.title}</strong> · {candidate.author || "sin autoría"} · {candidate.source} ·
+        confianza {candidate.confidence} ({bandLabels[candidate.band]}) · {candidate.accepted ? "mostrado" : "rechazado"}: {candidate.reason}
+      </li>)}
+    </ul>}
+  </details>;
+}
+
+function PreviewRow({ row, overwrite, onEdit, onEdition, onRetry }: { row: Preview; overwrite: boolean;
+  onEdit: (changes: Partial<Preview>) => void; onEdition: (id: string) => void; onRetry: () => void }) {
   const { book, draft, candidates, edition, outcome } = row;
   const assessment = assessCompletion(book, draft, overwrite);
   const unavailable = missingCompletionFields(outcome?.book ?? book).filter((field) => outcome || !assessment.fields.includes(field));
   const selectedEdition = candidates.find(({ id }) => id === edition);
   const proposedCover = httpsUrl(draft.cover ?? "");
-  const state = outcome ? outcomeLabels[outcome.status] : row.pendingReview ? "Revisar edición" : row.lookup === "not-found" ? "No encontrado"
-    : row.lookup === "error" ? "Error de búsqueda" : assessment.fields.length ? `${assessment.fields.length} campos propuestos`
-      : unavailable.length ? "Sin datos nuevos" : "Sin cambios";
+  const state = outcome ? outcomeLabels[outcome.status]
+    : row.lookup === "not-found" ? "No encontrado" : row.lookup === "error" ? "Error de búsqueda"
+      : row.pendingReview ? "Dudoso" : assessment.fields.length ? (row.band === "alta" ? "Encontrado" : "Incompleto")
+        : unavailable.length ? "Sin datos nuevos" : "Sin cambios";
   const issues = [...row.warnings, ...(outcome?.errors ?? assessment.issues)];
+  const links = purchaseLinks(book);
+  const sources = Object.entries(row.fieldSources ?? {});
   return (
     <li className="admin-import-row">
       <details className="admin-completion-row">
-        <summary><strong>{book.title}</strong> · {book.author} <span className={row.pendingReview || issues.length ? "admin-import-issue" : "admin-import-ok"}>{state}</span></summary>
+        <summary><strong>{book.title}</strong> · {book.author}
+          <span className={row.pendingReview || issues.length ? "admin-import-issue" : "admin-import-ok"}>{state}</span>
+          {row.band && <span className="admin-completion-confidence">Confianza {bandLabels[row.band]}{row.confidence !== undefined ? ` (${row.confidence})` : ""}</span>}
+        </summary>
         {book.isbn && <p className="admin-help">ISBN del catálogo: {book.isbn}</p>}
-        {row.pendingReview && <p className="admin-help">No hay una coincidencia inequívoca. Compara los datos de las ediciones antes de elegir.</p>}
+        {row.decision && <p className="admin-help">{row.decision}</p>}
+        {row.pendingReview && <p className="admin-help">No hay una coincidencia inequívoca. Compara las opciones o introduce los datos a mano.</p>}
+        {row.synopsisLanguage && !/^(es|spa|ca|cat)/i.test(row.synopsisLanguage) && <p className="admin-help">La sinopsis encontrada está en {row.synopsisLanguage}: puedes aceptarla o borrarla.</p>}
+        {row.otherEdition && <p className="admin-help">Los datos proceden de otra edición u obra; revisa la ficha antes de guardar.</p>}
         {candidates.length > 0 && <div className="admin-fields admin-import-edit">
           <label>Edición propuesta
             <select value={edition} disabled={!!outcome} onChange={(event) => onEdition(event.target.value)}>
               <option value="" disabled>Elige una edición</option>
               <option value={manual}>Solo datos manuales y enlaces</option>
               {candidates.map((entry) => <option key={entry.id} value={entry.id}>
-                {[entry.title, entry.author, entry.language, entry.publisher, entry.publicationYear, entry.isbn && `ISBN ${entry.isbn}`, entry.source].filter(Boolean).join(" · ")}
+                {[entry.title, entry.author, entry.language, entry.publisher, entry.publicationYear, entry.isbn && `ISBN ${entry.isbn}`,
+                  entry.confidence !== undefined && `confianza ${entry.confidence}`, entry.otherEdition && "otra edición", entry.source].filter(Boolean).join(" · ")}
               </option>)}
             </select>
           </label>
@@ -129,7 +180,11 @@ function PreviewRow({ row, overwrite, onEdit, onEdition }: { row: Preview; overw
               : proposedCover ? <a href={proposedCover.href} target="_blank" rel="noreferrer">Abrir imagen ↗</a> : <small>Sin propuesta</small>}
           </figure>
         </div>
-        {issues.length > 0 && <ul className="admin-import-errors">{[...new Set(issues)].map((issue) => <li key={issue}>{issue}</li>)}</ul>}
+        {sources.length > 0 && <p className="admin-help">Fuentes: {sources.map(([field, source]) => `${completionLabels[field as keyof typeof completionLabels] ?? field}: ${source}`).join(" · ")}</p>}
+        {links && <p className="admin-help">Comprar: {(["casa_del_libro", "fnac", "amazon"] as const).map((store) =>
+          <a key={store} className="admin-completion-link" href={links[store]} target="_blank" rel="noreferrer">{completionLabels[store]} ↗ </a>)}</p>}
+        {row.reviewLinks?.goodreads && <p className="admin-help"><a className="admin-completion-link" href={row.reviewLinks.goodreads} target="_blank" rel="noreferrer">Buscar en Goodreads ↗</a> (sin enlace directo verificado)</p>}
+        {issues.length > 0 && <ul className="admin-import-errors">{unique(issues).map((issue) => <li key={issue}>{issue}</li>)}</ul>}
         <p className="admin-help">{outcome?.status === "saved" ? "Propuesta revisada" : "Cambios previstos"}: {assessment.fields.map((field) => completionLabels[field]).join(", ") || "ninguno"}.</p>
         {unavailable.length > 0 && <p className="admin-help">{outcome ? "Sigue faltando" : "Sin datos propuestos"}: {unavailable.map((field) => completionLabels[field]).join(", ")}.</p>}
         <div className="admin-fields admin-import-fields">
@@ -152,6 +207,10 @@ function PreviewRow({ row, overwrite, onEdit, onEdition }: { row: Preview; overw
             </label>;
           })}
         </div>
+        <div className="admin-import-actions">
+          <button type="button" className="text-action" disabled={!!outcome} onClick={onRetry}>Volver a buscar con más opciones</button>
+        </div>
+        {row.diagnostic && <Diagnostics diagnostic={row.diagnostic} />}
       </details>
       <label className="admin-checkbox admin-completion-check"><input type="checkbox" checked={row.include} disabled={!!outcome} onChange={(event) => onEdit({ include: event.target.checked })} /> Incluir «{book.title}»</label>
     </li>
@@ -215,15 +274,31 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
     setActivity({ label: "Consultados", done: 0, total: targets.length });
     let done = 0;
     try {
-      for (const book of targets) {
-        const row = await previewBook(book, overwrite, token, controller.signal);
+      for (let index = 0; index < targets.length; index += batchSize) {
         if (controller.signal.aborted) break;
-        setRows((current) => [...current, row]);
-        setActivity({ label: "Consultados", done: ++done, total: targets.length });
+        const batch = targets.slice(index, index + batchSize);
+        const completed = await Promise.all(batch.map((book) => previewBook(book, overwrite, token, controller.signal)));
+        if (completed.length) {
+          setRows((current) => [...current, ...completed.filter((row) => !controller.signal.aborted || row.lookup !== "error")]);
+        }
+        done = Math.min(targets.length, index + batch.length);
+        setActivity({ label: "Consultados", done, total: targets.length });
       }
       if (controller.signal.aborted) setNotice(`Búsqueda detenida. ${done} de ${targets.length} consultados.`);
       if (done) requestAnimationFrame(() => previewHeading.current?.focus());
     } finally { request.current = null; setActivity(undefined); }
+  }
+
+  async function retryRow(row: Preview) {
+    if (request.current || !!row.outcome) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setActivity({ label: "Reconsultando", done: 0, total: 1 });
+    try {
+      const updated = await previewBook(row.book, overwrite, token, controller.signal, { wide: true, refresh: true });
+      editRow(row.book.id, { ...updated, include: row.include, outcome: undefined });
+    } catch (error) { editRow(row.book.id, { warnings: unique([...row.warnings, message(error)]) }); }
+    finally { request.current = null; setActivity(undefined); }
   }
 
   async function changeEdition(row: Preview, id: string) {
@@ -232,7 +307,7 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
     request.current = controller;
     setActivity({ label: "Consultando edición", done: 0, total: 1 });
     try { editRow(row.book.id, await chooseEdition(row, id, overwrite, token, controller.signal)); }
-    catch (error) { editRow(row.book.id, { warnings: [...row.searchWarnings, message(error)] }); }
+    catch (error) { editRow(row.book.id, { warnings: unique([...row.searchWarnings, message(error)]) }); }
     finally { request.current = null; setActivity(undefined); }
   }
 
@@ -246,7 +321,11 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
     try {
       const results = await applyCompletionBatch(applicableRows, overwrite, {
         signal: controller.signal,
-        download: (url, coverId) => coverId ? copyOpenLibraryCover(coverId, token) : downloadImportCover(url),
+        download: (target, coverId) => {
+          if (typeof target !== "string") return copyCoverCandidates(target, token);
+          if (coverId) return copyOpenLibraryCover(coverId, token);
+          return downloadImportCover(target);
+        },
         persist: persistBookCompletion,
         progress(outcome, done) {
           editRow(outcome.id, { outcome, include: false });
@@ -326,13 +405,12 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
       {activity && <div className="admin-completion-progress">
         <p role="status">{activity.label} {activity.done} de {activity.total}</p>
         <progress value={activity.done} max={activity.total} aria-label={activity.label} />
-        {activity.label === "Consultados" && <button type="button" className="text-action" onClick={() => request.current?.abort()}>Detener búsqueda</button>}
-        {activity.label === "Procesados" && <button type="button" className="text-action" onClick={() => request.current?.abort()}>Detener después del libro actual</button>}
+        <button type="button" className="text-action" onClick={() => request.current?.abort()}>Detener</button>
       </div>}
       {notice && <p className="admin-import-status" role="status">{notice}</p>}
       {!!rows.length && <section className="admin-completion-preview" aria-labelledby="admin-completion-heading">
         <h2 id="admin-completion-heading" tabIndex={-1} ref={previewHeading}>Vista previa de la actualización</h2>
-        <p className="admin-help">Abre cada fila para revisar sus datos y enlaces. Si falta algún dato, se guardarán los demás cambios disponibles.</p>
+        <p className="admin-help">Abre cada fila para revisar sus datos, fuentes y enlaces. Si falta algún dato, se guardarán los demás cambios disponibles.</p>
         {reviewCount > 0 && <p className="admin-help" role="status">{reviewCount === 1 ? "1 libro quedará pendiente" : `${reviewCount} libros quedarán pendientes`} por una edición dudosa o un campo no válido. Puedes guardar los que estén listos y corregir los pendientes después.</p>}
         {applicableRows.length > 0 && !hasChanges && <p className="admin-help" role="status">No hay datos nuevos que guardar para los libros listos. Puedes abrir una ficha e introducir los datos manualmente.</p>}
         <fieldset disabled={!!activity}>
@@ -340,7 +418,8 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
             onChange={(include) => setRows((current) => current.map((row) => row.outcome ? row : { ...row, include }))} />
           <ul className="admin-import-rows">
             {rows.map((row) => <PreviewRow key={row.book.id} row={row} overwrite={overwrite}
-              onEdit={(changes) => editRow(row.book.id, changes)} onEdition={(id) => void changeEdition(row, id)} />)}
+              onEdit={(changes) => editRow(row.book.id, changes)} onEdition={(id) => void changeEdition(row, id)}
+              onRetry={() => void retryRow(row)} />)}
           </ul>
           <div className="admin-import-actions">
             <button type="button" className="primary-button" disabled={!hasChanges} onClick={() => void applySelected()}>Confirmar y aplicar a {applicableRows.length} {applicableRows.length === 1 ? "libro" : "libros"}</button>

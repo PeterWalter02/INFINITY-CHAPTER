@@ -1,5 +1,6 @@
 export const coverExtensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
 export const maxCoverSize = 5 * 1024 * 1024;
+export const minCoverSide = 200;
 
 export function coverExtension(type: string) {
   return Object.hasOwn(coverExtensions, type) ? coverExtensions[type as keyof typeof coverExtensions] : undefined;
@@ -11,8 +12,11 @@ export async function validateCover(file: File) {
 
   try {
     const bitmap = await createImageBitmap(file);
+    const valid = bitmap.width >= minCoverSide && bitmap.height >= minCoverSide;
     bitmap.close();
-  } catch {
+    if (!valid) throw new Error("La imagen es demasiado pequeña.");
+  } catch (error) {
+    if (error instanceof Error && error.message === "La imagen es demasiado pequeña.") throw error;
     throw new Error("No se pudo abrir la imagen. Prueba con otro archivo.");
   }
 }

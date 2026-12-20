@@ -1,3 +1,4 @@
+process.env.NODE_ENV = "test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
@@ -21,6 +22,14 @@ const imageUrl = "https://covers.openlibrary.org/b/id/15152634-M.jpg?default=fal
 const goodreads = "https://www.goodreads.com/book/show/1507552";
 const openLibrary = "https://openlibrary.org/works/OL45804W";
 const json = (body, status = 200) => Response.json(body, { status });
+const png = () => {
+  const bytes = new Uint8Array(64);
+  bytes.set([137, 80, 78, 71, 13, 10, 26, 10], 0);
+  bytes[17] = 200;
+  bytes[21] = 200;
+  return new Response(bytes, { headers: { "content-type": "image/png" } });
+};
+const emptyBne = '<?xml version="1.0" encoding="UTF-8"?><searchRetrieveResponse version="1.2"><numberOfRecords>0</numberOfRecords></searchRetrieveResponse>';
 
 test("consulta admin: ISBN verificado, metadatos y Goodreads, sin inventar una puntuación", async (t) => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://supabase.example.test";
@@ -29,6 +38,9 @@ test("consulta admin: ISBN verificado, metadatos y Goodreads, sin inventar una p
   const mock = t.mock.method(globalThis, "fetch", async (input, init) => {
     const url = new URL(input);
     if (url.hostname === "supabase.example.test") return json(init.headers.authorization === "Bearer editor-fixture");
+    if (url.hostname === "www.googleapis.com") return json({ totalItems: 0 });
+    if (url.hostname === "catalogo.bne.es") return new Response(emptyBne, { headers: { "content-type": "application/xml" } });
+    if (url.hostname === "covers.openlibrary.org") return png();
     assert.equal(url.origin, "https://openlibrary.org");
     if (url.pathname === "/search.json") {
       search.push(url.searchParams);
@@ -65,7 +77,7 @@ test("consulta admin: ISBN verificado, metadatos y Goodreads, sin inventar una p
   assert.equal(search[1].get("title"), book.title);
   assert.equal(search[1].get("author"), book.author);
   assert.equal(byTitle.candidates[0].language, "cat");
-  assert.equal(byTitle.suggestedId, undefined);
+  assert.equal(byTitle.suggestedId, "OL1M");
 
   const missing = await (await lookup({ title: "Sin coincidencia", author: "Persona de prueba" })).json();
   assert.deepEqual(missing.candidates, []);
