@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { bookHref, genres as defaultGenres, getGenre, ratingFormat, type CatalogBook, type Genre } from "../data/catalog";
+import { bookHref, getGenre, ratingFormat, type CatalogBook, type Genre } from "../data/catalog";
 import { BookCover } from "./book-cover";
 import { Icon } from "./icon";
 
-export function BookCard({ book, genres = defaultGenres }: { book: CatalogBook; genres?: readonly Genre[] }) {
+export function BookCard({ book, genres }: { book: CatalogBook; genres?: readonly Genre[] }) {
   const genre = getGenre(book.genre, genres);
 
   return (

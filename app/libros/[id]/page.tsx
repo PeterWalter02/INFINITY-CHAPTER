@@ -3,10 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { BookCover } from "../../../components/book-cover";
+import { BookGenres } from "../../../components/book-genres";
 import { EditBookLink } from "../../../components/edit-book-link";
 import { Icon } from "../../../components/icon";
-import { bookGoodreadsLink, bookHref, getGenre, httpsUrl, ratingFormat, readingStoreKeys, readingStores, readingUrl } from "../../../data/catalog";
-import { findGenre, findPublicBook } from "../../../data/supabase-catalog";
+import { bookGenreIds, bookGoodreadsLink, bookHref, httpsUrl, ratingFormat, readingStoreKeys, readingStores, readingUrl } from "../../../data/catalog";
+import { findGenres, findPublicBook } from "../../../data/supabase-catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +15,8 @@ type Props = { params: Promise<{ id: string }> };
 const loadBook = cache(async (id: string) => {
   try {
     const book = await findPublicBook(id);
-    const genre = book ? await findGenre(book.genre).catch(() => null) : null;
-    return { book, genre };
+    const genres = book ? await findGenres(bookGenreIds(book)) : [];
+    return { book, genres };
   } catch {
     return { unavailable: true };
   }
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BookPage({ params }: Props) {
   const { id } = await params;
-  const { book, genre: storedGenre, unavailable } = await loadBook(id);
+  const { book, genres, unavailable } = await loadBook(id);
   if (unavailable) {
     return (
       <section className="book-detail-message">
@@ -40,7 +41,6 @@ export default async function BookPage({ params }: Props) {
     );
   }
   if (!book) notFound();
-  const genre = getGenre(book.genre, storedGenre ? [storedGenre] : []);
   const editionDetails = [
     book.publicationYear !== undefined ? `Publicado en ${book.publicationYear}` : undefined,
     book.publisher ? `Editorial: ${book.publisher}` : undefined,
@@ -63,7 +63,7 @@ export default async function BookPage({ params }: Props) {
       <article className="book-detail-grid">
         <div className="book-detail-cover"><BookCover book={book} /></div>
         <div className="book-detail-copy">
-          <p className={`book-detail-genre tone--${genre.tone}`}><Icon name={genre.icon} /> {genre.name}</p>
+          <BookGenres book={book} genres={genres} />
           <h1 className="section-title">{book.title}</h1>
           <p className="book-detail-author">{book.author}</p>
           {editionDetails && <p className="book-detail-edition">{editionDetails}</p>}

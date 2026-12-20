@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
-import { getGenre } from "../data/catalog";
+import { useMemo, useRef, useState, type FormEvent } from "react";
+import { countBooksByGenre, hasBookGenre, prideGenreId } from "../data/catalog";
 import { BookCard } from "./book-card";
 import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
@@ -16,11 +16,14 @@ export function CatalogExplorer() {
   const [genre, setGenre] = useState<string | null>(null);
   const [allBooks, setAllBooks] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const activeGenre = genres.find(({ id }) => id === genre);
+  const isPride = activeGenre?.id === prideGenreId;
+  const genreCounts = useMemo(() => countBooksByGenre(books), [books]);
   const terms = normalize(query).split(/\s+/).filter(Boolean);
-  const filtering = terms.length > 0 || genre !== null;
+  const filtering = terms.length > 0 || !!activeGenre;
   const visibleBooks = books.filter((book) => {
     if (!filtering && !allBooks) return book.featured;
-    if (genre && book.genre !== genre) return false;
+    if (activeGenre && !hasBookGenre(book, activeGenre.id)) return false;
     const text = normalize(`${book.title} ${book.author}`);
     return terms.every((term) => text.includes(term));
   });
@@ -69,27 +72,32 @@ export function CatalogExplorer() {
           <p>Vuelve a tu género favorito o dale una oportunidad a algo distinto.</p>
         </div>
         <ul className="genre-grid">
-          {genres.map((item) => (
-            <li key={item.id}>
-              <button type="button" className={`genre-tile tone--${item.tone}`}
-                aria-pressed={genre === item.id} aria-controls="destacados" onClick={() => setGenre(genre === item.id ? null : item.id)}>
-                <Icon name={item.icon} className="genre-icon" />
-                <span>{item.name}</span>
-                <Icon name={genre === item.id ? "check" : "northEast"} className="genre-arrow" />
-              </button>
-            </li>
-          ))}
+          {genres.map((item) => {
+            const count = genreCounts.get(item.id) ?? 0;
+            const pride = item.id === prideGenreId;
+            return (
+              <li key={item.id}>
+                <button type="button" className={`genre-tile tone--${item.tone}${pride ? " pride-surface" : ""}`}
+                  aria-pressed={activeGenre?.id === item.id} aria-controls="destacados" onClick={() => setGenre(genre === item.id ? null : item.id)}>
+                  <Icon name={pride ? "rainbow" : item.icon} className="genre-icon" />
+                  <span className="genre-tile-copy">{item.name}{status === "ready" && <small>{count} {count === 1 ? "libro" : "libros"}</small>}</span>
+                  <Icon name={activeGenre?.id === item.id ? "check" : "northEast"} className="genre-arrow" />
+                </button>
+              </li>
+            );
+          })}
         </ul>
-        {genre && <p className="genre-feedback">Filtro: <strong>{getGenre(genre, genres).name}</strong>{status === "ready" && <> · <a href="#destacados">Ver {resultLabel}</a></>}</p>}
+        {activeGenre && <p className="genre-feedback">Filtro: <strong>{activeGenre.name}</strong>{status === "ready" && <> · <a href="#destacados">Ver {resultLabel}</a></>}</p>}
       </section>
 
       <section id="destacados" className="shell content-section featured-section" aria-labelledby="book-heading">
-        <div className="section-heading">
+        <div className={`section-heading${isPride ? " pride-surface pride-heading" : ""}`}>
           <div>
-            <p className="eyebrow section-kicker"><Icon name="book" /> LA ESTANTERÍA</p>
+            <p className="eyebrow section-kicker"><Icon name={isPride ? "rainbow" : "book"} /> LA ESTANTERÍA</p>
             <h2 id="book-heading" ref={heading} className="section-title" tabIndex={-1}>
-              {filtering ? "Resultados de exploración" : allBooks ? "Catálogo" : "Libros destacados"}
+              {activeGenre?.name ?? (filtering ? "Resultados de exploración" : allBooks ? "Catálogo" : "Libros destacados")}
             </h2>
+            {activeGenre && status === "ready" && <p className="genre-result-count">{resultLabel}{terms.length > 0 && " para esta búsqueda"}</p>}
           </div>
           {filtering ? (
             <button className="text-action" type="button" onClick={clearFilters}>Limpiar filtros <Icon name="close" /></button>
@@ -105,7 +113,7 @@ export function CatalogExplorer() {
           <button className="text-action" type="button" onClick={refresh}>Reintentar</button>
         </div>}
         {status === "ready" && <>
-          <p className="sr-only" role="status">{filtering || allBooks ? `${resultLabel}${genre ? ` en ${getGenre(genre, genres).name}` : ""}.` : "Mostrando los libros destacados."}</p>
+          <p className="sr-only" role="status">{filtering || allBooks ? `${resultLabel}${activeGenre ? ` en ${activeGenre.name}` : ""}.` : "Mostrando los libros destacados."}</p>
           {visibleBooks.length > 0 ? <ul className="book-grid">{visibleBooks.map((book) => <li key={book.id}><BookCard book={book} genres={genres} /></li>)}</ul> : (
           <div className="empty-results">
             <Icon name="search" />

@@ -207,7 +207,7 @@ test("el guardado de Supabase sube la portada al bucket actual y solo escribe la
   let coverPath;
   let write;
   const row = { ...book, synopsis: "Ya escrita", cover_image: path, rating: null, rating_source_url: null,
-    reading_links: { kindle: "https://www.amazon.es/s?k=libro&i=digital-text" }, featured: true };
+    reading_links: { kindle: "https://www.amazon.es/s?k=libro&i=digital-text" }, featured: true, book_genres: [{ genre_id: "lgbtiq" }] };
   let conflict = false;
   t.mock.method(globalThis, "fetch", async (input, init) => {
     const url = new URL(input);
@@ -234,6 +234,7 @@ test("el guardado de Supabase sube la portada al bucket actual y solo escribe la
   assert.deepEqual(write, { cover_image: coverPath, reading_links: { ...row.reading_links, goodreads }, rating: 4.25, rating_source_url: openLibrary });
   assert.equal(result.book.synopsis, row.synopsis);
   assert.equal(result.book.featured, true);
+  assert.deepEqual(result.book.additionalGenreIds, ["lgbtiq"]);
   conflict = true;
   await assert.rejects(persistBookCompletion(original, { readingLinks: { goodreads } }, null), /cambió después de la vista previa/);
 

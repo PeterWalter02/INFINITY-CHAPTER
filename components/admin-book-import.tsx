@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { downloadImportCover } from "../data/book-cover-files";
 import { assessImportRows, importFieldKeys, importFields, maxImportBytes, maxImportRows, resolveImportGenre, type ImportField, type ImportPreview } from "../data/book-import";
-import type { CatalogBook } from "../data/catalog";
+import { bookGenreIds, getGenre, type CatalogBook } from "../data/catalog";
 import { listBooks, persistBook } from "../data/supabase-catalog";
 import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
@@ -123,6 +123,7 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
     <details className="admin-panel admin-import">
       <summary>Importar libros desde CSV</summary>
       <p className="admin-help">En Excel, guarda la hoja como «CSV UTF-8». Puedes subir hasta {maxImportRows} filas y 512 KB por archivo.</p>
+      <p className="admin-help">La columna opcional <code>generos_adicionales</code> admite nombres o identificadores separados por <code>|</code>.</p>
       <div className="admin-fields admin-import-upload">
         <label>Archivo CSV
           <input type="file" accept=".csv,text/csv" disabled={busy} onChange={(event) => {
@@ -151,6 +152,9 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
             {preview.rows.map(({ line, values }) => {
               const book = saved[line];
               const genre = resolveImportGenre(values.genre ?? "", genres);
+              const reviewed = book ?? assessment.get(line)?.book;
+              const genreNames = reviewed ? bookGenreIds(reviewed).map((id) => getGenre(id, genres).name).join(" · ")
+                : [genre?.name ?? values.genre, values.additionalGenres].filter(Boolean).join(" · ");
               const issues = [...(assessment.get(line)?.issues ?? []), saveErrors[line]].filter(Boolean);
               return (
                 <li key={line} className="admin-import-row">
@@ -159,7 +163,7 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
                     <span className={issues.length ? "admin-import-issue" : "admin-import-ok"}>{book ? "Guardada" : issues.length ? "Revisar" : "Lista"}</span>
                   </div>
                   <p className="admin-help">{[
-                    book?.author ?? values.author, genre?.name ?? values.genre, values.isbn && `ISBN: ${values.isbn}`,
+                    book?.author ?? values.author, genreNames, values.isbn && `ISBN: ${values.isbn}`,
                     values.rating && `Puntuación: ${values.rating}`, values.coverUrl && "Portada por URL",
                   ].filter(Boolean).join(" · ") || "Faltan datos del libro."}</p>
                   {!!issues.length && <ul className="admin-import-errors">{issues.map((message, index) => <li key={index}>{message}</li>)}</ul>}

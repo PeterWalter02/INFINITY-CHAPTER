@@ -1,0 +1,90 @@
+:root {
+  --pride-rose: #f3d4d9;
+  --pride-apricot: #f6e1ca;
+  --pride-yellow: #f5eccb;
+  --pride-green: #d2e6d3;
+  --pride-blue: #d3e2ef;
+  --pride-violet: #e5d7ed;
+  --pride-paper: #fff9f0;
+  --pride-ink: #322936;
+  --pride-muted: #513d54;
+  --pride-leaf: #705079;
+  --pride-arc-1: #a64e62;
+  --pride-arc-2: #a95f35;
+  --pride-arc-3: #8b671d;
+  --pride-arc-4: #48714d;
+  --pride-arc-5: #436a86;
+  --pride-arc-6: #77568c;
+  --pride-colors: var(--pride-rose), var(--pride-apricot), var(--pride-yellow), var(--pride-green), var(--pride-blue), var(--pride-violet);
+  --pride-frame: linear-gradient(125deg, var(--pride-colors));
+  --pride-edge: linear-gradient(125deg, #c895a0, #cea783, #caba86, #9fb99f, #9bb6cb, #bba2ce);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pride-rose: #eac9d0;
+    --pride-apricot: #eddbc6;
+    --pride-yellow: #eae2c1;
+    --pride-green: #c9dbc9;
+    --pride-blue: #c7d9e7;
+    --pride-violet: #d9cbe4;
+    --pride-paper: #f5eee7;
+  }
+}
+
+.pride-surface {
+  --pride-veil: color-mix(in srgb, var(--pride-paper) 45%, transparent);
+  --pride-wash: linear-gradient(var(--pride-veil), var(--pride-veil)) padding-box, var(--pride-frame);
+  border: 1px solid transparent;
+  background: var(--pride-wash) padding-box, var(--pride-edge) border-box;
+  color: var(--pride-ink);
+  transition: box-shadow var(--ease), border-color var(--ease);
+}
+
+.genre-tile.pride-surface, .recommendation-card.pride-surface { --tone-ink: var(--pride-muted); }
+
+.genre-tile.pride-surface, .genre-tile.pride-surface[aria-pressed=true] {
+  border-color: transparent;
+  background: var(--pride-wash) padding-box, var(--pride-edge) border-box;
+}
+
+.genre-tile.pride-surface .genre-icon { background: var(--pride-paper); }
+.genre-tile.pride-surface[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--pride-leaf); }
+@media (hover: hover) {
+  .genre-tile.pride-surface:hover, .recommendation-card.pride-surface:hover {
+    --pride-veil: color-mix(in srgb, var(--pride-paper) 24%, transparent);
+    border-color: transparent;
+    box-shadow: 0 4px 13px color-mix(in srgb, var(--pride-leaf) 26%, transparent);
+  }
+  .genre-tile.pride-surface[aria-pressed=true]:hover { box-shadow: inset 0 0 0 2px var(--pride-leaf); }
+}
+
+.pride-heading { padding: clamp(14px, 2.4vw, 28px); border-radius: var(--radius-md); }
+.pride-heading .section-kicker, .pride-heading .text-action, .pride-heading .genre-result-count { color: var(--pride-muted); }
+.pride-heading .section-title::after { border-color: var(--pride-leaf); }
+.pride-heading :focus-visible, .pride-surface .recommendation-book:focus-visible { outline-color: var(--pride-ink); }
+
+.book-detail-genre.pride-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  border-color: transparent;
+  background: linear-gradient(var(--pride-paper), var(--pride-paper)) padding-box, var(--pride-edge) border-box;
+  color: var(--pride-ink);
+}
+.pride-label svg { width: 15px; height: 15px; flex: none; }
+
+.book-cover.pride-cover {
+  border: 1px solid transparent;
+  background: var(--pride-frame) padding-box, var(--pride-edge) border-box;
+  color: var(--pride-ink);
+}
+.book-cover.pride-cover::after {
+  inset: 0 auto 0 0;
+  width: 7%;
+  background: linear-gradient(90deg, #32293620, transparent 60%, #fff7 74%, #32293620 87%, transparent), linear-gradient(var(--pride-colors));
+}
+.pride-cover .cover-content { grid-template-rows: .4fr .95fr 1.65fr .55fr; min-height: 0; }
+.pride-cover .cover-title { font-size: 11cqw; -webkit-line-clamp: 4; }
+.pride-cover-motif { width: 42%; height: auto; border-radius: 50%; padding: 5%; background: var(--pride-paper); }

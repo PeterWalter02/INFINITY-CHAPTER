@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { coverTones, genreIcons, genreTones, httpsUrl, readingStoreKeys, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type CoverTone, type Genre, type ReadingLinks } from "./catalog";
+import { additionalGenreIds, coverTones, genreIcons, genreTones, httpsUrl, readingStoreKeys, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type CoverTone, type Genre, type ReadingLinks } from "./catalog";
 import { normalizeIsbn } from "./isbn";
 import { coverExtension, maxCoverSize } from "./book-cover-files";
 import type { CompletionPatch } from "./book-completion";
@@ -10,7 +10,7 @@ const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.en
 export const supabase = url && publicKey ? createClient(url, publicKey) : null;
 
 const coverBucket = "book-covers";
-const bookColumns = "id,title,author,genre,tone,rating,featured,cover_image,editorial_key,synopsis,rating_source_url,reading_links,isbn,publisher,publication_year,page_count,language";
+const bookColumns = "id,title,author,genre,tone,rating,featured,cover_image,editorial_key,synopsis,rating_source_url,reading_links,isbn,publisher,publication_year,page_count,language,book_genres(genre_id)";
 const genreColumns = "id,name,icon,tone,default_cover_tone";
 const pageSize = 100;
 
@@ -32,12 +32,14 @@ type BookRow = Pick<CatalogBook, "id" | "title" | "author" | "genre" | "tone"> &
   publication_year?: number | null;
   page_count?: number | null;
   language?: string | null;
+  book_genres: { genre_id: string }[];
 };
 
 function toBook(row: BookRow): CatalogBook {
-  const { cover_image, editorial_key, rating, synopsis, rating_source_url, reading_links, isbn, publisher, publication_year, page_count, language, ...book } = row;
+  const { id, title, author, genre, tone, featured, cover_image, editorial_key, rating, synopsis, rating_source_url, reading_links, isbn, publisher, publication_year, page_count, language, book_genres } = row;
   return {
-    ...book,
+    id, title, author, genre, tone, featured,
+    additionalGenreIds: additionalGenreIds(genre, book_genres.map(({ genre_id }) => genre_id)),
     synopsis: synopsis ?? undefined,
     isbn: isbn ?? undefined,
     publisher: publisher ?? undefined,
@@ -76,11 +78,11 @@ export async function listGenres(signal: AbortSignal) {
   return data.map(toGenre);
 }
 
-export async function findGenre(id: string) {
+export async function findGenres(ids: readonly string[]) {
   const { data, error } = await client().from("genres").select(genreColumns)
-    .eq("id", id).abortSignal(AbortSignal.timeout(6000)).maybeSingle();
+    .in("id", ids).abortSignal(AbortSignal.timeout(6000));
   if (error) throw error;
-  return data ? toGenre(data) : null;
+  return data.map(toGenre);
 }
 
 export async function persistGenre(genre: Genre, originalId?: string) {
@@ -117,13 +119,13 @@ export async function removeGenre(id: string) {
 }
 
 export async function listBooks(signal: AbortSignal) {
-  const books: CatalogBook[] = [];
+  const books = new Map<string, CatalogBook>();
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await client().from("books").select(bookColumns)
       .order("title").order("id").range(offset, offset + pageSize - 1).abortSignal(signal);
     if (error) throw error;
-    books.push(...data.map(toBook));
-    if (data.length < pageSize) return books;
+    for (const row of data) books.set(row.id, toBook(row));
+    if (data.length < pageSize) return [...books.values()];
   }
 }
 
@@ -219,10 +221,24 @@ export async function persistBook(book: CatalogBook, cover: BookCoverUpload, rem
     // Saving other fields must not undo a cover added while the editor was open.
     ...(!book.id || coverFile || removeCover ? { cover_image: coverPath } : {}),
   };
-  const table = db.from("books");
-  const query = book.id ? table.update(values).eq("id", id) : table.insert({ id, ...values });
-  const { data, error } = await query.select(bookColumns).single();
+  const requestedGenres = book.additionalGenreIds === undefined ? null : additionalGenreIds(book.genre, book.additionalGenreIds);
+  let { data, error } = await db.rpc("save_catalog_book", {
+    p_id: id,
+    p_is_new: !book.id,
+    p_values: values,
+    p_genres: requestedGenres,
+  });
+  // Keep normal catalog edits working during rollout, without dropping any requested association changes.
+  if (error?.code === "PGRST202") {
+    if (requestedGenres !== null && (book.id || requestedGenres.length > 0)) {
+      throw new Error("Para guardar géneros adicionales, aplica primero la migración de géneros múltiples en Supabase.");
+    }
+    const table = db.from("books");
+    const query = book.id ? table.update(values).eq("id", id) : table.insert({ id, ...values });
+    ({ data, error } = await query.select(bookColumns).single());
+  }
   if (error?.code === "23505" && isbn) await checkDuplicateIsbn(isbn, book.id);
+  if (error?.code === "23503") throw new Error("Algún género ya no está disponible. Actualiza el catálogo y revisa la selección.");
   if (error) throw new Error("No se pudo guardar el libro. Comprueba la conexión y que tu cuenta siga autorizada.");
   return toBook(data);
 }
