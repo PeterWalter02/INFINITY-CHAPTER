@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { bookHref, coverTones, genreIcons, genreTones, getGenre, readingStoreKeys, readingStores, type CatalogBook, type CoverTone, type Genre, type GenreIcon, type GenreTone } from "../data/catalog";
+import { additionalGenreIds, bookGenreIds, bookHref, countBooksByGenre, coverTones, genreIcons, genreTones, getGenre, hasBookGenre, literaryToneLabels, readingStoreKeys, readingStores, type CatalogBook, type CoverTone, type Genre, type GenreIcon, type GenreTone } from "../data/catalog";
 import { coverExtensions, validateCover } from "../data/book-cover-files";
 import { copyOpenLibraryCover, openLibraryCover, requestBookLookup, type BookLookupResult, type LookupMetadata } from "../data/book-lookup";
 import { DuplicateBookIsbnError } from "../data/supabase-catalog";
@@ -37,7 +37,14 @@ const iconLabels: Record<GenreIcon, string> = {
   book: "Libro",
   comedia: "Comedia",
   teatral: "Teatral",
-  poetico: "Poético",
+  poetico: "Pluma",
+  rainbow: "Arcoíris",
+  compass: "Brújula",
+  community: "Comunidad",
+  masks: "Máscaras teatrales",
+  bookmark: "Marcapáginas",
+  columns: "Columnas clásicas",
+  brain: "Cerebro",
 };
 
 const toneLabels: Record<GenreTone, string> = {
@@ -51,6 +58,7 @@ const toneLabels: Record<GenreTone, string> = {
   sunshine: "Sol",
   clay: "Arcilla",
   mint: "Menta",
+  ...literaryToneLabels,
 };
 
 async function readCover(file: File): Promise<string> {
@@ -79,9 +87,14 @@ function bookEditor(book: CatalogBook) {
 function hasBookChanges({ original, draft, rating }: ReturnType<typeof bookEditor>) {
   const fields = ["title", "author", "genre", "tone", "synopsis", "ratingSourceUrl", "coverImage", "coverPath", "isbn", "publisher", "publicationYear", "pageCount", "language"] as const;
   return fields.some((field) => (draft[field] ?? "") !== (original[field] ?? ""))
+    || hasAdditionalGenreChanges(original, draft)
     || rating !== (original.rating?.toString() ?? "")
     || !!draft.featured !== !!original.featured
     || readingStoreKeys.some((key) => (draft.readingLinks?.[key] ?? "") !== (original.readingLinks?.[key] ?? ""));
+}
+
+function hasAdditionalGenreChanges(original: CatalogBook, draft: CatalogBook) {
+  return additionalGenreIds(original.genre, original.additionalGenreIds).join(" ") !== additionalGenreIds(draft.genre, draft.additionalGenreIds).join(" ");
 }
 
 function normalizeSearch(value: string) {
@@ -117,8 +130,9 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
   const dirty = Boolean(coverFile || (activeEditor && hasBookChanges(activeEditor)));
   const activeGenreFilter = genres.some((genre) => genre.id === genreFilter) ? genreFilter : "";
   const terms = normalizeSearch(bookSearch).trim().split(/\s+/).filter(Boolean);
+  const genreCounts = countBooksByGenre(books);
   const listedBooks = books.filter((book) => {
-    if (activeGenreFilter && book.genre !== activeGenreFilter) return false;
+    if (activeGenreFilter && !hasBookGenre(book, activeGenreFilter)) return false;
     const text = normalizeSearch(`${book.title} ${book.author}`);
     return terms.every((term) => text.includes(term));
   });
@@ -245,7 +259,10 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
     setBusy("save");
     try {
       const pendingCover = lookupCover;
-      const book = await saveBook({ ...draft, title, author, rating: rating === "" ? undefined : Number(rating) },
+      const book = await saveBook({
+        ...draft, title, author, rating: rating === "" ? undefined : Number(rating),
+        additionalGenreIds: hasAdditionalGenreChanges(activeEditor.original, draft) ? draft.additionalGenreIds : undefined,
+      },
         coverFile ?? (pendingCover ? () => copyOpenLibraryCover(pendingCover, session?.access_token) : null),
         Boolean(activeEditor.original.coverPath && !draft.coverPath));
       resetEditor(book);
@@ -363,7 +380,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
                 <label htmlFor="admin-genre-filter">Filtrar por género</label>
                 <select id="admin-genre-filter" value={activeGenreFilter} onChange={(event) => setGenreFilter(event.target.value)}>
                   <option value="">Todos los géneros</option>
-                  {genres.map((genre) => <option key={genre.id} value={genre.id}>{genre.name}</option>)}
+                  {genres.map((genre) => <option key={genre.id} value={genre.id}>{genre.name} ({genreCounts.get(genre.id) ?? 0})</option>)}
                 </select>
               </div>
             </div>
@@ -378,7 +395,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
                     <div className="admin-book-info">
                       <h3>{book.title}</h3>
                       <p>{book.author}</p>
-                      <p className="admin-book-genre">{getGenre(book.genre, genres).name}</p>
+                      <p className="admin-book-genre">{bookGenreIds(book).map((id) => getGenre(id, genres).name).join(" · ")}</p>
                       <button className="text-action admin-book-edit" type="button" aria-label={`Editar ${book.title}, de ${book.author}`} aria-controls={activeEditor ? "admin-book-form" : undefined}
                         disabled={busy !== null} onClick={() => openEditor(book)}>Editar</button>
                     </div>
@@ -398,13 +415,14 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
                 <label>Autoría<input value={draft.author} maxLength={100} required onChange={(event) => setDraft({ ...draft, author: event.target.value })} /></label>
                 <div className="admin-field-row">
                   <div className="admin-field">
-                    <label htmlFor="admin-book-genre">Género</label>
+                    <label htmlFor="admin-book-genre">Género principal</label>
                     <select id="admin-book-genre" required value={genres.some((genre) => genre.id === draft.genre) ? draft.genre : ""} onChange={(event) => {
                       const genre = getGenre(event.target.value, genres);
                       setDraft({
                         ...draft,
                         genre: genre.id,
-                        tone: draft.id ? draft.tone : genre.defaultCoverTone,
+                        additionalGenreIds: additionalGenreIds(genre.id, draft.additionalGenreIds),
+                        tone: genre.defaultCoverTone,
                       });
                     }}>
                       <option value="" disabled>Elige un género</option>
@@ -413,12 +431,26 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
                   </div>
                   <div className="admin-field">
                     <label htmlFor="admin-book-tone">Color de la base</label>
-                    <select id="admin-book-tone" value={draft.tone} aria-describedby={draft.id ? undefined : "admin-tone-help"} onChange={(event) => setDraft({ ...draft, tone: event.target.value as CoverTone })}>
+                    <select id="admin-book-tone" value={draft.tone} aria-describedby="admin-tone-help" onChange={(event) => setDraft({ ...draft, tone: event.target.value as CoverTone })}>
                       {Object.entries(coverTones).map(([tone, name]) => <option key={tone} value={tone}>{name}</option>)}
                     </select>
-                    {!draft.id && <p className="admin-help" id="admin-tone-help">Se propone según el género. Puedes cambiarlo.</p>}
+                    <p className="admin-help" id="admin-tone-help">Al elegir un género principal se propone su color. Puedes ajustarlo antes de guardar.</p>
                   </div>
                 </div>
+                <fieldset className="admin-genre-options" aria-describedby="admin-additional-genres-help">
+                  <legend>Géneros adicionales</legend>
+                  <p className="admin-help" id="admin-additional-genres-help">Marca todos los géneros que correspondan, además del principal.</p>
+                  <div>
+                    {genres.filter(({ id }) => id !== draft.genre).map(({ id, name }) => (
+                      <label key={id} className="admin-checkbox">
+                        <input type="checkbox" checked={draft.additionalGenreIds?.includes(id) ?? false} onChange={(event) => {
+                          const current = draft.additionalGenreIds ?? [];
+                          setDraft({ ...draft, additionalGenreIds: event.target.checked ? [...current, id] : current.filter((value) => value !== id) });
+                        }} /> {name}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <div className="admin-field-row">
                   <label>ISBN (opcional)<input value={draft.isbn ?? ""} maxLength={32} placeholder="ISBN-10 o ISBN-13" onChange={(event) => setDraft({ ...draft, isbn: event.target.value })} /></label>
                   <label>Editorial<input value={draft.publisher ?? ""} maxLength={200} onChange={(event) => setDraft({ ...draft, publisher: event.target.value })} /></label>
@@ -463,7 +495,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
               <figure className="admin-preview">
                 <figcaption className="eyebrow">Vista previa de portada</figcaption>
                 <BookCover book={{ ...draft, title: draft.title.trim() || "Título del libro", author: draft.author.trim() || "Autoría" }} />
-                <p>{getGenre(draft.genre, genres).name} · {coverTones[draft.tone]}</p>
+                 <p>{bookGenreIds(draft).map((id) => getGenre(id, genres).name).join(" · ")} · {coverTones[draft.tone]}</p>
               </figure>
             </div>
             <fieldset className="admin-fields admin-reading" disabled={busy !== null} aria-describedby="admin-reading-help">

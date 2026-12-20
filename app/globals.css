@@ -2,6 +2,7 @@
 @import "../components/site.css";
 @import "../components/catalog.css";
 @import "../components/account.css";
+@import "../components/pride.css";
 
 @theme inline {
   --color-paper: var(--paper);
@@ -87,6 +88,13 @@ button { cursor: pointer; }
 .tone--sunshine { --tone: #f2de91; --tone-ink: #5d4918; }
 .tone--clay { --tone: #dabca5; --tone-ink: #573726; }
 .tone--mint { --tone: #bfe0d3; --tone-ink: #225447; }
+.tone--terracotta { --tone: #efc3a9; --tone-ink: #643c28; }
+.tone--heather { --tone: #e7cfe3; --tone-ink: #563853; }
+.tone--petrol { --tone: #b7d9de; --tone-ink: #214f57; }
+.tone--carmine { --tone: #e7b6b5; --tone-ink: #672e37; }
+.tone--denim { --tone: #c6d6ef; --tone-ink: #304c73; }
+.tone--periwinkle { --tone: #d3cae8; --tone-ink: #483d69; }
+.tone--vellum { --tone: #dfc99e; --tone-ink: #5a4528; }
 
 .icon-button { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; border: 1px solid transparent; border-radius: 50%; transition: background-color var(--ease), border-color var(--ease); }
 .icon-button svg { width: 19px; height: 19px; }

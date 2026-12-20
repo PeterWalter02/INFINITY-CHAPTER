@@ -2,7 +2,7 @@
 
 import { recommendations } from "../data/home-editorial";
 import Link from "next/link";
-import { bookHref } from "../data/catalog";
+import { bookHref, hasBookGenre, prideGenreId } from "../data/catalog";
 import { BookCover } from "./book-cover";
 import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
@@ -24,19 +24,22 @@ export function Recommendations() {
         <p>Dos lecturas de nuestro catálogo, según lo que te apetezca leer.</p>
       </div>
       <ul className="recommendation-grid">
-        {items.map(({ item, book }) => (
+        {items.map(({ item, book }) => {
+          const pride = hasBookGenre(book, prideGenreId);
+          return (
             <li key={item.bookId}>
-              <article className={`recommendation-card tone--${item.tone}`}>
+              <article className={`recommendation-card tone--${item.tone}${pride ? " pride-surface" : ""}`}>
                 <div className="recommendation-copy">
                   <p className="eyebrow recommendation-label">{item.number} <span /> {item.label}</p>
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
-                   <Link className="recommendation-book" href={bookHref(book.id)}><Icon name="book" /> <cite>{book.title}</cite></Link>
+                  <Link className="recommendation-book" href={bookHref(book.id)}><Icon name={pride ? "rainbow" : "book"} /> <cite>{book.title}</cite></Link>
                 </div>
                 <div className="recommendation-cover"><BookCover book={book} /></div>
               </article>
             </li>
-        ))}
+          );
+        })}
       </ul>
     </section>
   );

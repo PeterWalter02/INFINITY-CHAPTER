@@ -104,6 +104,9 @@
 .admin-fields input::file-selector-button { margin-inline-end: 7px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
 .admin-fields .admin-checkbox { display: flex; align-items: center; gap: 8px; min-height: 38px; }
 .admin-checkbox input { width: 17px; height: 17px; flex: none; accent-color: var(--forest); }
+.admin-genre-options { min-width: 0; padding: 4px 12px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.admin-genre-options legend { padding-inline: 5px; font-size: .85rem; font-weight: 800; }
+.admin-genre-options > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0 9px; }
 .admin-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .admin-help { margin-block-start: 5px; color: var(--muted); font-size: .77rem; }
 .admin-fields .primary-button { justify-self: start; }

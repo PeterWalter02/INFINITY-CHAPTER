@@ -1,4 +1,4 @@
-import { httpsUrl, withBookLinkScheme, type CatalogBook, type Genre } from "./catalog";
+import { additionalGenreIds, httpsUrl, withBookLinkScheme, type CatalogBook, type Genre } from "./catalog";
 import { normalizeIsbn } from "./isbn";
 
 export const maxImportBytes = 512 * 1024;
@@ -7,7 +7,8 @@ export const maxImportRows = 100;
 export const importFields = {
   title: { label: "Título", header: "titulo" },
   author: { label: "Autoría", header: "autoria" },
-  genre: { label: "Género", header: "genero" },
+  genre: { label: "Género principal", header: "genero" },
+  additionalGenres: { label: "Géneros adicionales (separados por |)", header: "generos_adicionales" },
   isbn: { label: "ISBN", header: "isbn" },
   publisher: { label: "Editorial", header: "editorial" },
   publicationYear: { label: "Año de publicación", header: "anio" },
@@ -60,6 +61,12 @@ function prepareRow(row: ImportRow, genres: readonly Genre[]) {
   const genreValue = values.genre?.trim() ?? "";
   const genre = resolveImportGenre(genreValue, genres);
   if (!genre) issues.push(genreValue ? `Género «${genreValue}»: no existe en el catálogo.` : "Elige un género.");
+  const additionalIds = values.additionalGenres?.split("|").map((value) => value.trim()).filter(Boolean).flatMap((value) => {
+    const additional = resolveImportGenre(value, genres);
+    if (additional) return [additional.id];
+    issues.push(`Género adicional «${value}»: no existe en el catálogo.`);
+    return [];
+  });
   const rawIsbn = text("isbn", 32);
   const isbn = rawIsbn ? normalizeIsbn(rawIsbn) : undefined;
   if (rawIsbn && !isbn) issues.push("ISBN: introduce un ISBN-10 o ISBN-13 válido, o déjalo vacío.");
@@ -80,6 +87,7 @@ function prepareRow(row: ImportRow, genres: readonly Genre[]) {
   if (ratingSourceUrl && !httpsUrl(ratingSourceUrl)) issues.push("Enlace a la fuente: introduce una URL HTTPS válida.");
   const book: CatalogBook | undefined = !issues.length && genre ? {
     id: "", title, author, genre: genre.id, tone: genre.defaultCoverTone,
+    additionalGenreIds: additionalGenreIds(genre.id, additionalIds),
     isbn, publisher, publicationYear, pageCount, language, synopsis, rating, ratingSourceUrl,
   } : undefined;
   return { book, coverUrl, issues };

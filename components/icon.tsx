@@ -25,6 +25,12 @@ const paths = {
   comedia: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 14c1 1.4 2.3 2.5 4 2.5s3-1.1 4-2.5M9 9.5v.8m6-.8v.8",
   teatral: "M3 4h18M5 4v8c0 3 1.5 5.5 4 7m11-15v8c0 3-1.5 5.5-4 7M8 19h8M12 12v7M8 8c0 1.8 1.8 3 4 3s4-1.2 4-3",
   poetico: "M20 4c-5.5 0-10.5 2.5-13.5 6.5C4.2 13.5 3.4 17 3 20c3-.4 6.5-1.2 9.5-3.5 4-3 6.5-8 7.5-12.5ZM3 20l8-8",
+  compass: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM15.5 8.5l-2 5-5 2 2-5 5-2Z",
+  community: "M14.75 8a2.75 2.75 0 1 1-5.5 0 2.75 2.75 0 0 1 5.5 0ZM6.5 10a2.25 2.25 0 1 0-3 2.1M17.5 10a2.25 2.25 0 1 1 3 2.1M7 20v-1a5 5 0 0 1 10 0v1M2 19a4 4 0 0 1 3.5-4M22 19a4 4 0 0 0-3.5-4",
+  masks: "M3 5a14 14 0 0 0 10 0v5c0 3-2.2 5.6-5 6.3-2.8-.7-5-3.3-5-6.3V5Zm3 4h.3m3.4 0h.3m-3.6 2.5a2.2 2.2 0 0 0 3.2 0M15.5 10c1.8.2 3.6-.1 5.5-.7v5.3c0 3-2.1 5.7-5 6.4-1.8-.4-3.3-1.8-4.1-3.1m3.8-3.5h.2m2.8-.4h.2m-4.2 4a2.4 2.4 0 0 1 3.6-.3",
+  bookmark: "M6 4h12v17l-6-4-6 4V4Zm3 4h6m-6 3h6",
+  columns: "M2 9h20L12 3 2 9Zm2 11h16M2 22h20M6 12v5m6-5v5m6-5v5",
+  brain: "M12 6a3 3 0 0 0-5.9-.5 3 3 0 0 0-2.1 4.7A3.5 3.5 0 0 0 6 16.7a3 3 0 0 0 6 0V6Zm0 0a3 3 0 0 1 5.9-.5 3 3 0 0 1 2.1 4.7 3.5 3.5 0 0 1-2 6.5 3 3 0 0 1-6 0M7 9a2 2 0 0 0 2 1.5m8-1.5a2 2 0 0 1-2 1.5M7 15c0-.9.4-1.5 1-2m9 2c0-.9-.4-1.5-1-2",
   star: "m12 2 2.9 6.4 7.1.8-5.3 4.8 1.4 7-6.1-3.5L5.9 21l1.4-7L2 9.2l7.1-.8Z",
   check: "m5 12 4 4L19 6",
   book: "M12 6C9 3 5 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-3-1-7-1-10 2Zm0 0v15",
@@ -33,11 +39,14 @@ const paths = {
   trash: "M3 6h18M9 6V3h6v3m4 0-1 14H6L5 6m5 4v6m4-6v6",
 };
 
-export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: keyof typeof paths }) {
+export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: keyof typeof paths | "rainbow" }) {
   return (
     <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20"
       fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d={paths[name]} />
+      {name === "rainbow" ? [11, 9.2, 7.4, 5.6, 3.8, 2].map((radius, index) => (
+        <path key={radius} d={`M${12 - radius} 17a${radius} ${radius} 0 0 1 ${2 * radius} 0`}
+          stroke={`var(--pride-arc-${index + 1})`} strokeWidth="1.5" />
+      )) : <path d={paths[name]} />}
     </svg>
   );
 }

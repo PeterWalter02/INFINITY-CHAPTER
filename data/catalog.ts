@@ -1,7 +1,19 @@
-export const genreIcons = ["sparkles", "heart", "key", "orbit", "waves", "bolt", "moon", "sun", "arch", "leaf", "book", "comedia", "teatral", "poetico"] as const;
+export const genreIcons = ["sparkles", "heart", "key", "orbit", "waves", "bolt", "moon", "sun", "arch", "leaf", "book", "comedia", "teatral", "poetico", "rainbow",
+  "compass", "community", "masks", "bookmark", "columns", "brain"] as const;
 export type GenreIcon = (typeof genreIcons)[number];
 
-export const genreTones = ["sage", "rose", "slate", "lilac", "blue", "sand", "wine", "sunshine", "clay", "mint"] as const;
+export const literaryToneLabels = {
+  terracotta: "Terracota",
+  heather: "Malva rosado",
+  petrol: "Azul petróleo",
+  carmine: "Carmín",
+  denim: "Azul tinta",
+  periwinkle: "Bígaro",
+  vellum: "Pergamino",
+} as const;
+
+export const genreTones = ["sage", "rose", "slate", "lilac", "blue", "sand", "wine", "sunshine", "clay", "mint",
+  ...Object.keys(literaryToneLabels) as (keyof typeof literaryToneLabels)[]] as const;
 export type GenreTone = (typeof genreTones)[number];
 
 export const genres: readonly Genre[] = [
@@ -18,6 +30,7 @@ export const genres: readonly Genre[] = [
 ];
 
 export type GenreId = string;
+export const prideGenreId = "lgbtiq";
 
 export const coverTones = {
   sage: "Verde salvia claro",
@@ -31,6 +44,7 @@ export const coverTones = {
   gold: "Dorado",
   sepia: "Sepia",
   teal: "Verde petróleo",
+  ...literaryToneLabels,
 };
 
 export type CoverTone = keyof typeof coverTones;
@@ -102,6 +116,7 @@ export type CatalogBook = {
   title: string;
   author: string;
   genre: GenreId;
+  additionalGenreIds?: readonly GenreId[];
   synopsis?: string;
   isbn?: string;
   publisher?: string;
@@ -117,6 +132,28 @@ export type CatalogBook = {
   coverPath?: string;
   editorialKey?: string;
 };
+
+type BookGenres = Pick<CatalogBook, "genre" | "additionalGenreIds">;
+
+export function additionalGenreIds(primary: GenreId, ids: readonly GenreId[] = []) {
+  return [...new Set(ids)].filter((id) => id !== primary).sort();
+}
+
+export function bookGenreIds(book: BookGenres) {
+  return [book.genre, ...additionalGenreIds(book.genre, book.additionalGenreIds)];
+}
+
+export function hasBookGenre(book: BookGenres, id: GenreId) {
+  return book.genre === id || (book.additionalGenreIds?.includes(id) ?? false);
+}
+
+export function countBooksByGenre(books: readonly BookGenres[]) {
+  const counts = new Map<GenreId, number>();
+  for (const book of books) {
+    for (const id of bookGenreIds(book)) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return counts;
+}
 
 // Obras publicadas con portadas ilustradas propias y sin puntuaciones iniciales.
 export const initialBooks: readonly CatalogBook[] = [
