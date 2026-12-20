@@ -13,9 +13,8 @@
 
 .site-header { position: relative; z-index: 2; border-block-end: 1px solid color-mix(in srgb, var(--forest) 28%, transparent); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--header-green) url("/lecturas/papel.svg"); }
 .header-inner { position: relative; min-height: 68px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; }
-.brand { display: inline-flex; align-items: center; gap: 8px; width: fit-content; color: inherit; font: 500 clamp(1.34rem, 2.45vw, 2rem)/1 var(--font-editorial); letter-spacing: -.055em; white-space: nowrap; }
-.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid currentColor; border-radius: 50%; flex: none; }
-.brand-mark svg { width: 26px; height: 26px; stroke-width: 1.45; }
+.brand { display: inline-flex; align-items: center; gap: 8px; width: fit-content; color: var(--forest); font: 500 clamp(1.34rem, 2.45vw, 2rem)/1 var(--font-editorial); letter-spacing: -.055em; white-space: nowrap; }
+.brand-mark { width: 36px; aspect-ratio: 1; flex: none; background: currentColor; mask-position: center; mask-size: contain; mask-repeat: no-repeat; }
 .primary-nav { grid-column: 2; grid-row: 1; justify-self: center; }
 .primary-nav ul { display: flex; align-items: center; gap: clamp(13px, 1.5vw, 24px); }
 .primary-nav li { font-size: .79rem; font-weight: 750; white-space: nowrap; }
@@ -33,8 +32,9 @@
 .header-admin:hover, .header-admin[aria-current], .header-login:hover { background: var(--forest-light); }
 .header-login { text-align: center; line-height: 1.15; }
 .header-admin svg { width: 16px; height: 16px; flex: none; }
-.header-actions .profile-button { border-color: color-mix(in srgb, var(--forest) 36%, transparent); }
+.header-actions .profile-button { position: relative; overflow: hidden; border-color: color-mix(in srgb, var(--forest) 36%, transparent); }
 .profile-button:hover { border-color: var(--forest-light); }
+.header-avatar { object-fit: cover; }
 .header-actions .menu-button { display: none; }
 .profile-preview {
   position: absolute;
@@ -51,6 +51,7 @@
 
 .site-footer { margin-block-start: var(--section-gap); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--forest) url("/lecturas/papel.svg"); color: var(--on-dark); --focus: var(--olive-edge); }
 .footer-main { display: grid; grid-template-columns: 1fr 1fr auto; gap: 32px; padding-block: 48px 40px; }
+.footer-intro .brand { color: var(--sage); }
 .footer-intro p { margin-block-start: 14px; max-width: 31ch; font-size: .88rem; line-height: 1.6; color: var(--muted-on-dark); }
 .footer-nav { display: flex; align-items: start; flex-direction: column; gap: 3px; }
 .footer-nav .eyebrow { margin-block-end: 5px; color: var(--olive-edge); }
@@ -80,8 +81,7 @@
 
 @media (max-width: 620px) {
   .brand { font-size: 1.31rem; gap: 6px; }
-  .brand-mark { width: 29px; height: 29px; }
-  .brand-mark svg { width: 23px; height: 23px; }
+  .brand-mark { width: 29px; }
   .header-search { width: 44px; padding: 0; justify-content: center; }
   .header-search span { display: none; }
   .footer-main { grid-template-columns: 1fr 1fr; gap: 22px; padding-block: 30px; }
@@ -95,7 +95,8 @@
 }
 
 @media (max-width: 460px) {
-  .brand-mark { display: none; }
+  .brand { font-size: clamp(1rem, 4.65vw, 1.24rem); }
+  .brand-mark { width: 26px; }
   .header-search { display: none; }
   .primary-nav .mobile-search { display: block; }
 }
@@ -104,6 +105,7 @@
   .header-inner { --gutter: 12px; }
   .header-actions { gap: 0; }
   .header-actions .icon-button { width: 40px; }
-  .brand { font-size: 1.1rem; }
+  .header-inner .brand { font-size: 1rem; gap: 5px; white-space: normal; }
+  .header-inner .brand-mark { width: 22px; }
   .footer-main { grid-template-columns: 1fr; }
 }

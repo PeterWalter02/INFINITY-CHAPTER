@@ -1,0 +1,425 @@
+[
+  {
+    "id": "c05ba953-3005-4123-b0b1-477706a62a71",
+    "title": "El camino",
+    "author": "Miguel Delibes",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "23d161e1-8e64-4efb-86b5-e52e48c6bcbf",
+    "title": "Marines i boscatges",
+    "author": "Joaquim Ruyra",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "bde91ee0-17b0-496e-a82b-856ab2fe40d3",
+    "title": "La punyalada",
+    "author": "Marià Vayreda",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "d33389ab-e60c-48c3-8bc3-0058a6ee1d82",
+    "title": "El quadern gris",
+    "author": "Josep Pla",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "b2b27929-84c8-4c3b-a332-9609ba52c4eb",
+    "title": "Las aventuras de Tom Sawyer",
+    "author": "Mark Twain",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "12b2049a-5a93-40b4-8d3c-d32e839029ad",
+    "title": "Juntos en cualquier mundo. Tú y yo más allá del tiempo",
+    "author": "Yomoji Otono",
+    "isbn": "9788427055483",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "36ca226f-d1c5-44f8-978b-f77af70fbcb8",
+    "title": "En el amor y en la guerra (La catedral del mar #3)",
+    "author": "Ildefonso Falcones",
+    "isbn": "9788425369582",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "9f96380b-1ba4-401a-a3db-ff0ef90e028a",
+    "title": "La teoría de los archipiélagos",
+    "author": "Alice Kellen",
+    "isbn": "9788408264385",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "575c951f-d269-4002-8faa-70fbda285794",
+    "title": "La verdad sobre el caso Savolta",
+    "author": "Eduardo Mendoza",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "3b6688cc-43c4-4530-8045-251f257160dc",
+    "title": "La familia de Pascual Duarte",
+    "author": "Camilo José Cela",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "a8638c0b-3d5d-4a55-b363-43d61f3b8a89",
+    "title": "Casa de muñecas",
+    "author": "Henrik Ibsen",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "7d33916b-fcf6-4b2b-9b40-fd4f2e125036",
+    "title": "Marianela",
+    "author": "Benito Pérez Galdós",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "9d3b1be0-6ac6-4051-b400-4bde30c3cfbe",
+    "title": "Mil soles espléndidos",
+    "author": "Khaled Hosseini",
+    "isbn": "9788466377454",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "3b51b23b-97bb-485a-be5a-c59eeb93967c",
+    "title": "De la brevedad de la vida",
+    "author": "Seneca",
+    "isbn": "9781543193657",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "c54946ca-5878-4a97-ad72-aea2f7840639",
+    "title": "Matar a un ruiseñor",
+    "author": "Harper Lee",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "59dca795-93be-4aca-9d63-b6cf40fd1a9b",
+    "title": "Los pacientes del doctor García",
+    "author": "Almudena Grandes",
+    "isbn": "9788490664322",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "9ea5a07b-62e3-41e8-907f-0dcf0dce3e3e",
+    "title": "La fabricanta",
+    "author": "Dolors Monserdà",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "0781fd0c-faae-4f06-ac84-96b46b8c8682",
+    "title": "L'auca del senyor Esteve",
+    "author": "Santiago Rusiñol",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "b962ba59-5394-4e40-ba10-0938c1a6dc55",
+    "title": "Nunca me abandones",
+    "author": "Kazuo Ishiguro",
+    "isbn": "9788433970794",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "b426641d-47e1-4544-8ad6-ccdaaf76e1b5",
+    "title": "Tokio blues",
+    "author": "Haruki Murakami",
+    "isbn": "9788483835043",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "2881d835-7fdd-4c65-86c1-1564838a1cc9",
+    "title": "Mecanoscrit del segon origen",
+    "author": "Manuel de Pedrolo",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "46275fc1-fcf6-4d29-b95b-3c68fa65d5d5",
+    "title": "Zalacaín el aventurero",
+    "author": "Pío Baroja",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "a069a632-74bf-45c5-9c92-86379ccd20ce",
+    "title": "Life of Pi",
+    "author": "Yann Martel",
+    "isbn": "9780770430078",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "2448af6c-c356-4284-b0ec-d6426eadaaa9",
+    "title": "Solaris",
+    "author": "Stanisław Lem",
+    "isbn": "9788415130093",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "e2243895-cf0b-467f-8f0c-6792789d2da7",
+    "title": "La piedra lunar",
+    "author": "Wilkie Collins",
+    "isbn": "9788491817659",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "41b15a8c-0bb7-446f-8e03-81a557632ed3",
+    "title": "La vida invisible de Addie LaRue",
+    "author": "V. E. Schwab",
+    "isbn": "9788416517374",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "af2c4e8a-3e2c-476d-89f8-e9b5e6f6e9d2",
+    "title": "El Buscón",
+    "author": "Francisco de Quevedo",
+    "isbn": "9788437602370",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "4ce49e79-f5d4-4570-8800-55632df6b7f8",
+    "title": "La desaparición de Stephanie Mailer",
+    "author": "Joël Dicker",
+    "isbn": "9788466355391",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "015cab62-5a8d-4f50-88ff-a28a72fba826",
+    "title": "La casa al final de Needless Street",
+    "author": "Catriona Ward",
+    "isbn": "9788413624501",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "2193db96-268e-459e-a8cd-1c8570d26ec2",
+    "title": "The Joy Luck Club",
+    "author": "Amy Tan",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "d85d92c3-0f48-482d-acd2-9c2d469607ae",
+    "title": "El último reino",
+    "author": "Bernard Cornwell",
+    "isbn": "9788435063234",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "918295a1-c762-4db9-9ab1-34a1b58950bd",
+    "title": "La metamorfosis",
+    "author": "Franz Kafka",
+    "isbn": "9788446030751",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "53d9d785-8bf8-41f6-80ec-1ad8a63fb0bb",
+    "title": "Las dos muertes de Quincas Berro Dágua",
+    "author": "Jorge Amado",
+    "isbn": "9789500403139",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "2dc118ab-2505-4bfe-b721-ddced552dee2",
+    "title": "Don Álvaro o la fuerza del sino",
+    "author": "Duque de Rivas",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "d676252e-58e3-4042-b500-6efe04851063",
+    "title": "Cañas y barro",
+    "author": "Vicente Blasco Ibáñez",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "a93d4db5-ee5e-49c2-a77b-ebdaba3a5f52",
+    "title": "Cándido",
+    "author": "Voltaire",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "8114e7cc-978f-4662-aa02-b8d8ac4ca9e2",
+    "title": "Abel Sánchez",
+    "author": "Miguel de Unamuno",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "bb0c7c05-ad3d-4e10-b306-d55200db9034",
+    "title": "La plaça del Diamant",
+    "author": "Mercè Rodoreda",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "282f029a-a598-4970-ba8c-b2481979b91a",
+    "title": "El gen egoísta",
+    "author": "Richard Dawkins",
+    "isbn": "9788434501782",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "70c4c6a1-9dde-416f-87fb-035ce6512a9d",
+    "title": "Un mago de Terramar",
+    "author": "Ursula K. Le Guin",
+    "isbn": "9788445012093",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "34f4bcdc-21a7-45e5-b258-ff32983a096e",
+    "title": "The Fault in Our Stars",
+    "author": "John Green",
+    "isbn": "9780525478812",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "bc07a549-a6f4-4111-a167-29e49c608b46",
+    "title": "The Song of Achilles",
+    "author": "Madeline Miller",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "0faf5cef-e7f6-4600-ac71-f7344157bf87",
+    "title": "The Sun and Her Flowers",
+    "author": "Rupi Kaur",
+    "isbn": "9781449486792",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "3b04cd59-0da4-4411-abce-c04fff25f6c4",
+    "title": "La campana de cristal",
+    "author": "Sylvia Plath",
+    "isbn": "9788439736349",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "f30be287-20b0-4133-ab19-48595e854693",
+    "title": "El principito",
+    "author": "Antoine de Saint-Exupéry",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "bd0b47b2-aeda-4bab-add9-9effdeef4694",
+    "title": "La Celestina",
+    "author": "Fernando de Rojas",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": false
+  },
+  {
+    "id": "c985a6ba-e10e-4eeb-b8ac-ff552eb3715f",
+    "title": "Los pazos de Ulloa",
+    "author": "Emilia Pardo Bazán",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": false
+  },
+  {
+    "id": "12301928-6712-4db9-be06-672096b7cd3e",
+    "title": "Nada",
+    "author": "Carmen Laforet",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "b1612e96-1e69-490f-ae7b-90c5606516db",
+    "title": "Tirant lo Blanch",
+    "author": "Joanot Martorell",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  },
+  {
+    "id": "da3be1fa-d67d-4e2c-86d4-a17f078902ea",
+    "title": "El corazón de las tinieblas",
+    "author": "Joseph Conrad",
+    "cover": false,
+    "synopsis": true,
+    "goodreads": true
+  }
+]

@@ -1,19 +1,29 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { avatarUrl } from "../data/user-profile";
 import { useAuth } from "./auth-provider";
 import { Brand } from "./brand";
 import { Icon } from "./icon";
 
 const pendingSections = ["Novedades", "Comunidad", "Mi biblioteca"];
 
-export function Header({ isAdmin = false, isAccount = false }: { isAdmin?: boolean; isAccount?: boolean }) {
-  const { session, access } = useAuth();
+function HeaderAvatar({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? <Icon name="user" /> : (
+    <Image className="header-avatar" src={src} alt="" fill unoptimized sizes="44px" onError={() => setFailed(true)} />
+  );
+}
+
+export function Header({ isAdmin = false, onHomePage = !isAdmin }: { isAdmin?: boolean; onHomePage?: boolean }) {
+  const { session, access, profile } = useAuth();
   const [panel, setPanel] = useState<"menu" | "profile" | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const profileButton = useRef<HTMLButtonElement>(null);
-  const home = isAdmin || isAccount ? "/" : "";
+  const home = onHomePage ? "" : "/";
+  const avatar = avatarUrl(profile?.avatarPath ?? null);
 
   return (
     <header className="site-header" id="inicio"
@@ -42,7 +52,7 @@ export function Header({ isAdmin = false, isAccount = false }: { isAdmin?: boole
           <button ref={profileButton} className="icon-button profile-button" type="button" aria-label="Perfil"
             aria-expanded={panel === "profile"} aria-controls="profile-preview"
             onClick={() => setPanel(panel === "profile" ? null : "profile")}>
-            <Icon name="user" />
+            {avatar ? <HeaderAvatar key={avatar} src={avatar} /> : <Icon name="user" />}
           </button>
           <button ref={menuButton} className="icon-button menu-button" type="button"
             aria-label={panel === "menu" ? "Cerrar menú" : "Abrir menú"} aria-controls="primary-nav" aria-expanded={panel === "menu"}

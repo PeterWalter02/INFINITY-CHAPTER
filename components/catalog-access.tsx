@@ -7,7 +7,7 @@ import { useAuth } from "./auth-provider";
 import { BookAdmin } from "./book-admin";
 import { Icon } from "./icon";
 
-export function CatalogAccess() {
+export function CatalogAccess({ initialBookId }: { initialBookId?: string }) {
   const { session, access } = useAuth();
 
   return (
@@ -16,7 +16,7 @@ export function CatalogAccess() {
         <div>
           <p className="eyebrow section-kicker"><Icon name="edit" /> MESA DE EDICIÓN</p>
           <h1 className="section-title">Administración del catálogo</h1>
-          <p>Añade libros a cada género y personaliza sus portadas.</p>
+          <p>Añade y edita los libros y géneros del catálogo.</p>
         </div>
         <Link className="text-action" href="/#destacados"><Icon name="left" /> Volver al catálogo</Link>
       </div>
@@ -36,7 +36,7 @@ export function CatalogAccess() {
             {access === "checking" && <p role="status">Comprobando permisos…</p>}
             {access === "reader" && <p className="admin-error" role="alert">Esta cuenta no está autorizada para editar el catálogo.</p>}
             {access === "unavailable" && <p className="admin-error" role="alert">No se pudieron comprobar los permisos. Recarga la página para volver a intentarlo.</p>}
-            {access === "admin" && <BookAdmin key={session.user.id} />}
+            {access === "admin" && <BookAdmin key={`${session.user.id}:${initialBookId ?? ""}`} initialBookId={initialBookId} />}
           </>
         )}
     </>

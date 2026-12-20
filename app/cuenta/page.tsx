@@ -13,7 +13,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   return (
     <div className="home-edition">
       <a className="skip-link" href="#contenido">Saltar al contenido</a>
-      <Header isAccount />
+      <Header onHomePage={false} />
       <main id="contenido" className="shell account-main" tabIndex={-1}>
         {modo === "recuperar" ? <PasswordRecovery /> : <ReaderAccount mode={modo === "registro" ? "register" : "login"} />}
       </main>

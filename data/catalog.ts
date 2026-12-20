@@ -1,4 +1,10 @@
-export const genres = [
+export const genreIcons = ["sparkles", "heart", "key", "orbit", "waves", "bolt", "moon", "sun", "arch", "leaf", "book", "comedia", "teatral", "poetico"] as const;
+export type GenreIcon = (typeof genreIcons)[number];
+
+export const genreTones = ["sage", "rose", "slate", "lilac", "blue", "sand", "wine", "sunshine", "clay", "mint"] as const;
+export type GenreTone = (typeof genreTones)[number];
+
+export const genres: readonly Genre[] = [
   { id: "fantasia", name: "Fantasía", icon: "sparkles", tone: "sage", defaultCoverTone: "sage" },
   { id: "romance", name: "Romance", icon: "heart", tone: "rose", defaultCoverTone: "coral" },
   { id: "misterio", name: "Misterio", icon: "key", tone: "slate", defaultCoverTone: "ink" },
@@ -9,9 +15,9 @@ export const genres = [
   { id: "juvenil", name: "Juvenil", icon: "sun", tone: "sunshine", defaultCoverTone: "gold" },
   { id: "historica", name: "Novela histórica", icon: "arch", tone: "clay", defaultCoverTone: "sepia" },
   { id: "no-ficcion", name: "No ficción", icon: "leaf", tone: "mint", defaultCoverTone: "teal" },
-] as const;
+];
 
-export type GenreId = (typeof genres)[number]["id"];
+export type GenreId = string;
 
 export const coverTones = {
   sage: "Verde salvia claro",
@@ -27,17 +33,85 @@ export const coverTones = {
   teal: "Verde petróleo",
 };
 
-export function getGenre(genreId: GenreId) {
-  return genres.find((genre) => genre.id === genreId)!;
+export type CoverTone = keyof typeof coverTones;
+
+export type Genre = {
+  id: string;
+  name: string;
+  icon: GenreIcon;
+  tone: GenreTone;
+  defaultCoverTone: CoverTone;
+};
+
+export function getGenre(genreId: GenreId, available: readonly Genre[] = genres): Genre {
+  return available.find((genre) => genre.id === genreId) ?? {
+    id: genreId,
+    name: "Sin clasificar",
+    icon: "book",
+    tone: "slate",
+    defaultCoverTone: "ink",
+  };
 }
+
+export const readingStores = {
+  goodreads: { name: "Goodreads", domain: "goodreads.com", format: "Reseñas", searchPath: "/search" },
+  fnac: { name: "Fnac", domain: "fnac.es", format: "Papel", searchPath: "/SearchResult/ResultList.aspx" },
+  casa_del_libro: { name: "Casa del Libro", domain: "casadellibro.com", format: "Papel", searchPath: "/libros" },
+  amazon: { name: "Amazon", domain: "amazon.es", format: "Papel", searchPath: "/s" },
+  kindle: { name: "Kindle", domain: "amazon.es", format: "Digital", searchPath: "/s" },
+} as const;
+
+export type ReadingStore = keyof typeof readingStores;
+export type ReadingLinks = Partial<Record<ReadingStore, string>>;
+export const readingStoreKeys = Object.keys(readingStores) as ReadingStore[];
+
+export function withBookLinkScheme(value: string) {
+  const text = value.trim();
+  return text ? `https://${text.replace(/^(?:https:)?\/\//i, "")}` : "";
+}
+
+export function httpsUrl(value: string) {
+  const text = value.trim();
+  if (text.length > 2048 || !/^https:\/\/[a-zA-Z\d][a-zA-Z\d.-]*\.[a-zA-Z]{2,}(?:[/?#][^\s\\]*)?$/.test(text)) return;
+  return URL.canParse(text) ? new URL(text) : undefined;
+}
+
+export function readingUrl(store: ReadingStore, value: string) {
+  const url = httpsUrl(value);
+  const { domain } = readingStores[store];
+  return url && (url.hostname === domain || url.hostname === `www.${domain}`) ? url : undefined;
+}
+
+export function goodreadsBookUrl(value: string) {
+  const url = readingUrl("goodreads", value);
+  return url && /^\/book\/show\/[1-9]\d*(?:[.-][^/]+)?\/?$/.test(url.pathname) ? url : undefined;
+}
+
+export function bookGoodreadsLink(book: Pick<CatalogBook, "readingLinks" | "ratingSourceUrl">) {
+  return readingUrl("goodreads", book.readingLinks?.goodreads ?? "") ?? goodreadsBookUrl(book.ratingSourceUrl ?? "");
+}
+
+export function bookHref(id: string) {
+  return `/libros/${id}`;
+}
+
+export const ratingFormat = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 
 export type CatalogBook = {
   id: string;
   title: string;
   author: string;
   genre: GenreId;
-  sampleRating?: number;
-  tone: keyof typeof coverTones;
+  synopsis?: string;
+  isbn?: string;
+  publisher?: string;
+  publicationYear?: number;
+  pageCount?: number;
+  language?: string;
+  rating?: number;
+  ratingSourceUrl?: string;
+  readingLinks?: ReadingLinks;
+  tone: CoverTone;
   featured?: boolean;
   coverImage?: string;
   coverPath?: string;

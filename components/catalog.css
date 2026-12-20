@@ -26,8 +26,10 @@
 .text-action { color: var(--forest); display: inline-flex; min-height: 44px; align-items: center; gap: .5rem; font-weight: 800; font-size: .83rem; white-space: nowrap; }
 .text-action:hover { text-decoration: underline; text-underline-offset: .23em; }
 .book-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 29px clamp(12px, 2vw, 24px); }
-.book-card > .book-cover { margin-inline: auto; width: 88%; }
-.book-card { padding: clamp(10px, 1.4vw, 18px); border: 1px solid color-mix(in srgb, var(--forest) 16%, transparent); border-radius: 16px 14px 20px 12px; background: var(--surface) url("/lecturas/papel.svg"); }
+.book-card-link > .book-cover { margin-inline: auto; width: 88%; }
+.book-card-link { display: block; padding: clamp(10px, 1.4vw, 18px); border: 1px solid color-mix(in srgb, var(--forest) 16%, transparent); border-radius: 16px 14px 20px 12px; background: var(--surface) url("/lecturas/papel.svg"); }
+.book-card-link:hover { border-color: var(--forest-light); }
+.book-card-link:hover h3, .recommendation-book:hover { text-decoration: underline; text-underline-offset: .2em; }
 .book-cover {
   --cover-color: #214638;
   --cover-shadow: #142d27;
