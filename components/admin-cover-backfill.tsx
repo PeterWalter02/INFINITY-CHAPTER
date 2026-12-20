@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { coverExtensions, minCoverSide, validateCover } from "../data/book-cover-files";
 import { coverTones, type CatalogBook, type CoverTone } from "../data/catalog";
-import { persistBookCoverTone } from "../data/supabase-catalog";
+import { persistBookCompletion, persistBookCoverTone } from "../data/supabase-catalog";
 import { BookCover } from "./book-cover";
 import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
 
 type SearchResult =
   | { status: "updated"; coverPath: string; coverImage: string }
-  | { status: "not-found" | "skipped-existing" | "error" };
+  | { status: "not-found" | "error"; reason: string }
+  | { status: "skipped-existing" };
 
 const emptyCounts = { updated: 0, "not-found": 0, "skipped-existing": 0, error: 0 };
 type Progress = { target: number; total: number; done: number; counts: typeof emptyCounts };
@@ -18,6 +20,8 @@ async function searchCover(id: string, token: string): Promise<SearchResult> {
   const params = new URLSearchParams({ bookId: id });
   const response = await fetch(`/api/admin/cover-backfill?${params}`, {
     method: "POST", headers: { authorization: `Bearer ${token}` },
+  }).catch(() => {
+    throw new Error("No se pudo conectar con el servidor para buscar la portada.");
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
@@ -86,12 +90,62 @@ function AddedCoverCard({ book }: { book: CatalogBook }) {
   );
 }
 
+function PendingCoverCard({ book, reason, onSaved }: { book: CatalogBook; reason?: string; onSaved: (saved: CatalogBook) => void }) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function saveCover(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving || book.coverPath) return;
+    const file = new FormData(event.currentTarget).get("cover");
+    if (!(file instanceof File) || !file.size) {
+      setError("Selecciona una imagen de portada.");
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+    try {
+      await validateCover(file);
+      // Reuse the guarded cover update: do not replace a cover saved while this form was open.
+      const { book: saved, coverError } = await persistBookCompletion(book, {}, file);
+      if (coverError) throw new Error(coverError);
+      onSaved(saved);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo guardar la portada.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <li className="admin-import-row admin-book-info">
+      <h4>{book.title}</h4>
+      <p>{book.author}{book.isbn && ` · ISBN ${book.isbn}`}</p>
+      <p>{reason ?? "Todavía no se ha consultado en esta búsqueda."}</p>
+      <details className="admin-cover-tone">
+        <summary aria-label={`Subir portada para ${book.title}`}>Subir portada</summary>
+        <form className="admin-fields admin-cover-upload" onSubmit={(event) => void saveCover(event)}>
+          <label>Archivo de portada
+            <input name="cover" type="file" accept={Object.keys(coverExtensions).join(",")} required disabled={saving}
+              onChange={() => setError("")} aria-describedby="admin-cover-upload-help" />
+          </label>
+          <button type="submit" className="primary-button" disabled={saving}>{saving ? "Guardando…" : "Guardar portada"}</button>
+        </form>
+      </details>
+      {error && <p className="admin-error" role="alert">{error}</p>}
+    </li>
+  );
+}
+
 export function AdminCoverBackfill({ token }: { token: string }) {
-  const { books, refresh, updateSavedCover } = useCatalog();
+  const { books, refresh, updateSavedBooks, updateSavedCover } = useCatalog();
   const [quantity, setQuantity] = useState<string>();
   const [activity, setActivity] = useState<"running" | "stopping">();
   const [progress, setProgress] = useState<Progress>();
   const [addedBookIds, setAddedBookIds] = useState<string[]>([]);
+  const [pendingReasons, setPendingReasons] = useState<Record<string, string>>({});
+  const [manualNotice, setManualNotice] = useState("");
   const [error, setError] = useState("");
   const run = useRef<{ stop: boolean } | null>(null);
   const latestToken = useRef(token);
@@ -112,28 +166,38 @@ export function AdminCoverBackfill({ token }: { token: string }) {
     const total = missing.length;
     const counts = { ...emptyCounts };
     let done = 0;
+    let reviewingId: string | undefined;
     setActivity("running");
     setError("");
     setAddedBookIds([]);
+    setPendingReasons({});
+    setManualNotice("");
     setProgress({ target, done, total, counts: { ...counts } });
 
     try {
       // Una petición por libro permite mostrar progreso y detener el lote entre libros.
       for (const book of missing) {
         if (counts.updated >= target || currentRun.stop || run.current !== currentRun) break;
+        reviewingId = book.id;
         const result = await searchCover(book.id, latestToken.current);
+        reviewingId = undefined;
         if (run.current !== currentRun) break;
         if (result.status === "updated") {
           const { coverPath, coverImage } = result;
           updateSavedCover(book.id, coverPath, coverImage);
           setAddedBookIds((current) => [...current, book.id]);
+        } else if (result.status === "not-found" || result.status === "error") {
+          setPendingReasons((current) => ({ ...current, [book.id]: result.reason }));
         }
         counts[result.status]++;
         setProgress({ target, done: ++done, total, counts: { ...counts } });
       }
     } catch (reason) {
       if (run.current === currentRun) {
-        setError(reason instanceof Error ? reason.message : "No se pudo completar la búsqueda.");
+        const message = reason instanceof Error ? reason.message : "No se pudo completar la búsqueda.";
+        const id = reviewingId;
+        if (id) setPendingReasons((current) => ({ ...current, [id]: message }));
+        setError(message);
       }
     } finally {
       if (run.current === currentRun) {
@@ -142,6 +206,12 @@ export function AdminCoverBackfill({ token }: { token: string }) {
         refresh();
       }
     }
+  }
+
+  function onManualCoverSaved(book: CatalogBook) {
+    updateSavedBooks([book]);
+    setAddedBookIds((current) => current.includes(book.id) ? current : [...current, book.id]);
+    setManualNotice(`Portada guardada para «${book.title}».`);
   }
 
   const progressLabel = activity === "running" ? "Buscando portadas" : activity === "stopping" ? "Terminando el libro actual"
@@ -187,10 +257,18 @@ export function AdminCoverBackfill({ token }: { token: string }) {
         <p className="admin-help">Sin portada válida: {progress.counts["not-found"]} · Omitidos: {progress.counts["skipped-existing"]} · Con errores: {progress.counts.error}.</p>
       </div>}
       {error && <p className="admin-error" role="alert">{error}</p>}
+      <p className="admin-import-status" role="status">{manualNotice}</p>
       {addedBooks.length > 0 && <section className="admin-cover-results" aria-labelledby="admin-cover-results-heading">
-        <h3 id="admin-cover-results-heading">Portadas añadidas en esta búsqueda</h3>
+        <h3 id="admin-cover-results-heading">Portadas añadidas</h3>
         <ul className="admin-cover-results-list" role="list">
           {addedBooks.map((book) => <AddedCoverCard key={book.id} book={book} />)}
+        </ul>
+      </section>}
+      {missing.length > 0 && <section className="admin-cover-results admin-cover-pending" aria-labelledby="admin-cover-pending-heading">
+        <h3 id="admin-cover-pending-heading">Revisar portadas pendientes</h3>
+        <p className="admin-help" id="admin-cover-upload-help">Puedes subir una imagen JPG, PNG o WebP de hasta 5 MB y con al menos {minCoverSide} × {minCoverSide} píxeles.</p>
+        <ul className="admin-import-rows" role="list">
+          {missing.map((book) => <PendingCoverCard key={book.id} book={book} reason={pendingReasons[book.id]} onSaved={onManualCoverSaved} />)}
         </ul>
       </section>}
     </section>

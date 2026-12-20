@@ -121,6 +121,7 @@ test("downloadValidatedOpenLibraryCover prioriza -L, hace fallback a -M y valida
     headers: { location: "https://evil.example.test/cover.jpg" },
   });
   assert.equal(await downloadValidatedOpenLibraryCover(15152634, unsafeRedirectFetch), null);
+  await assert.rejects(downloadValidatedOpenLibraryCover(15152634, async () => new Response(null, { status: 503 })), /no respondió/);
 });
 
 test("findAndValidateBookCover prioriza ediciones en español y usa Google Books solo como respaldo de ISBN", async () => {
@@ -237,6 +238,33 @@ test("runCoverBackfill respeta --dry-run, solo actualiza cover_image y no sobres
   }]);
 });
 
+test("el informe distingue otra edición, una ficha sin imagen y un fallo de la fuente", async () => {
+  const books = [
+    { id: "other-edition", title: "Yo, Claudio", author: "Robert Graves", isbn: "9788497596824" },
+    { id: "no-image", title: "Libro sin imagen", author: "Autora" },
+    { id: "offline", title: "Consulta fallida", author: "Autor" },
+  ];
+  const result = await runCoverBackfill({ dryRun: true }, {
+    persistence: { fetchMissingBooks: async () => books },
+    lookup: {
+      async searchOpenLibrary(book) {
+        if (book.title === "Consulta fallida") throw new Error("Mensaje técnico de la fuente");
+        if (book.isbn) return [];
+        return [{ ...book, id: book.title, source: "Open Library", url: "https://openlibrary.org/",
+          ...(book.title === "Yo, Claudio" ? { isbn: "9788497592208", coverId: 555 } : {}) }];
+      },
+      searchGoogleBooks: async () => [],
+      getOpenLibraryDetails: async () => ({}),
+      downloadCover: async () => { assert.fail("No se debe descargar una portada de otra edición."); },
+    },
+  });
+  assert.deepEqual(result.results.map(({ status }) => status), ["not-found", "not-found", "error"]);
+  assert.match(result.results[0].reason, /otro ISBN/);
+  assert.match(result.results[1].reason, /no proporciona una imagen/);
+  assert.match(result.results[2].reason, /No se pudo completar la consulta a Open Library/);
+  assert.equal(result.errors, 1);
+});
+
 test("la búsqueda del panel exige permiso, usa la sesión de Supabase y no pisa una portada concurrente", async (t) => {
   const origin = "https://supabase.example.test";
   const bookId = "11111111-1111-4111-8111-111111111111";
@@ -245,6 +273,7 @@ test("la búsqueda del panel exige permiso, usa la sesión de Supabase y no pisa
   const patches = [];
   let coverImage = "";
   let concurrentCover;
+  let noMatches = false;
   let calls = 0;
   const previousUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const previousKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -266,6 +295,7 @@ test("la búsqueda del panel exige permiso, usa la sesión de Supabase y no pisa
       return Response.json(headers.get("authorization") === "Bearer editor-session");
     }
     if (url.hostname === "openlibrary.org" && url.pathname === "/search.json") {
+      if (noMatches) return Response.json({ docs: [] });
       assert.equal(url.searchParams.get("isbn"), isbn);
       return Response.json({ docs: [{ key: "/works/OL1W", title: "Dune", author_name: ["Frank Herbert"],
         editions: { docs: [{ key: "/books/OL1M", isbn: [isbn], cover_i: 555 }] } }] });
@@ -291,7 +321,9 @@ test("la búsqueda del panel exige permiso, usa la sesión de Supabase y no pisa
       coverImage = patch.cover_image;
       return Response.json([{ id: bookId, cover_image: coverImage }]);
     }
-    return Response.json(coverImage ? [] : [{ id: bookId, title: "Dune", author: "Frank Herbert", isbn, cover_image: coverImage }]);
+    return Response.json(coverImage ? [] : [noMatches
+      ? { id: bookId, title: "Otra ficha", author: "Autora", cover_image: coverImage }
+      : { id: bookId, title: "Dune", author: "Frank Herbert", isbn, cover_image: coverImage }]);
   });
 
   function request(token, id = bookId) {
@@ -318,4 +350,11 @@ test("la búsqueda del panel exige permiso, usa la sesión de Supabase y no pisa
   assert.deepEqual(await (await request("editor-session")).json(), { status: "skipped-existing" });
   assert.equal(patches.length, 2);
   assert.equal(coverImage, concurrentCover);
+
+  coverImage = null;
+  noMatches = true;
+  assert.deepEqual(await (await request("editor-session")).json(), {
+    status: "not-found", reason: "Open Library no devolvió resultados para este libro.",
+  });
+  assert.equal(patches.length, 2);
 });
