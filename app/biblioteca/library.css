@@ -1,0 +1,21 @@
+.library-main { padding-block: clamp(24px, 6vw, 72px); }
+.library-intro { margin-block-end: 22px; }
+.library-intro > p:last-child { margin-block-start: 10px; color: var(--muted); }
+.library-login { margin-inline: 0; max-width: 28rem; }
+.library-login .account-form { margin-block-start: 12px; }
+.library-shelves { display: flex; flex-wrap: wrap; gap: 5px; width: fit-content; margin-block-end: 18px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--paper); }
+.library-shelves .text-action { gap: 8px; padding-inline: clamp(10px, 3vw, 18px); border-radius: var(--radius-sm); }
+.library-shelves .text-action[aria-pressed="true"] { background: var(--forest); color: var(--on-dark); }
+.library-shelves span { font-size: .75rem; font-variant-numeric: tabular-nums; }
+.library-empty { margin-block-start: 12px; padding: 15px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--muted); }
+.library-books { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 12px; margin-block-start: 14px; list-style: none; }
+.library-book { display: grid; grid-template-columns: 63px minmax(0, 1fr); align-items: start; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface) url("/lecturas/papel.svg"); }
+.library-book-copy { grid-column: 2; overflow-wrap: anywhere; }
+.library-book h3 { font-weight: 800; }
+.library-book h3 a:hover { text-decoration: underline; }
+.library-book p { color: var(--muted); font-size: .86rem; }
+.library-book-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 5px 12px; margin-block-start: 8px; }
+.library-book-actions label { display: grid; gap: 4px; color: var(--muted); font-size: .78rem; font-weight: 750; }
+.library-book-actions select { min-height: 44px; padding-inline: 7px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink); font-size: .88rem; }
+.library-remove { color: var(--rose-ink); }
+.library-main :is(button, select):disabled { opacity: .63; cursor: default; }

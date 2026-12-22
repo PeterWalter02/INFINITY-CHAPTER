@@ -22,6 +22,13 @@ a.book-rating-source { min-height: 32px; text-decoration: underline; text-underl
 .book-detail-section h2 { margin-block-end: 9px; font: 500 clamp(1.65rem, 3vw, 2.25rem)/1.1 var(--font-editorial); letter-spacing: -.035em; }
 .book-detail-synopsis { max-width: 68ch; color: var(--muted); line-height: 1.75; white-space: pre-line; }
 .book-detail-muted, .book-detail-message p { margin-block-start: 9px; color: var(--muted); }
+.book-detail-library { margin-block-start: 17px; }
+.book-detail-library > p { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--forest); }
+.book-detail-library > .account-error { color: var(--rose-ink); }
+.book-detail-library .primary-button:disabled { opacity: .65; }
+.book-detail-library-login { max-width: 25rem; }
+.book-detail-library-login summary { padding-block: 8px; color: var(--forest); font-weight: 800; cursor: pointer; }
+.book-detail-library-login .account-form { margin-block-start: 8px; }
 .book-reading-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 9px; }
 .book-reading-list a { display: flex; justify-content: space-between; align-items: center; gap: 7px; min-height: 59px; padding: 9px 11px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--forest); }
 .book-reading-list a:hover { border-color: var(--forest); background: var(--sage); }

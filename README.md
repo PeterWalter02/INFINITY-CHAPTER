@@ -32,6 +32,10 @@ Desde el icono de perfil de la cabecera puedes crear una cuenta o iniciar sesió
 
 En **Admin → Usuarios** (`/admin/usuarios`) puedes consultar las cuentas, su fecha de registro y su último inicio de sesión, y eliminar cuentas lectoras tras confirmar. Para habilitar la sección en local o en Vercel, sigue la [guía del registro de usuarios](documentación/2026-12-22-registro-usuarios-admin.md).
 
+## Mi biblioteca
+
+Inicia sesión y guarda un libro desde su ficha. En **Mi biblioteca** puedes organizar tus lecturas en **Para leer**, **Leyendo** y **Leídos**. Consulta los [pasos de activación en Supabase](documentación/2026-12-22-mi-biblioteca.md).
+
 ## Comprobaciones
 
 | Comando | Uso |
