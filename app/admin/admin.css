@@ -18,6 +18,7 @@
 .admin-users-table tbody tr:last-child > * { border-block-end: 0; }
 .admin-users-table tbody th { max-width: 20rem; font-weight: 400; }
 .admin-users-table tbody th :is(span, small) { display: block; color: var(--muted); }
+.admin-user-actions { display: flex; flex-wrap: wrap; column-gap: 12px; }
 .admin-users-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 18px; margin-block-start: 10px; font-size: .85rem; }
 .admin-workspace:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.8fr); gap: clamp(13px, 2vw, 24px); align-items: start; }
 .admin-workspace > .admin-error { grid-column: 1 / -1; margin: 0; }
