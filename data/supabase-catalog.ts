@@ -315,6 +315,11 @@ export async function persistBookCompletion(original: CatalogBook, patch: Comple
 }
 
 export async function removeBook(id: string) {
-  const { error } = await client().from("books").delete().eq("id", id).select("id").single();
-  if (error) throw new Error("No se pudo eliminar el libro. Comprueba que siga en el catálogo y que tu cuenta siga autorizada.");
+  const db = client();
+  await requireEditor(db);
+  const { data, error } = await db.from("books").delete().eq("id", id).select("id").maybeSingle();
+  if (error?.code === "42501") throw new Error("Supabase rechazó el borrado aunque tu cuenta es administradora. Revisa la migración de permisos de borrado.");
+  if (error?.code === "23503") throw new Error("No se puede eliminar el libro porque otros datos del catálogo todavía lo usan.");
+  if (error) throw new Error("No se pudo eliminar el libro. Comprueba la conexión e inténtalo de nuevo.");
+  if (!data) throw new Error("El libro ya no está disponible para eliminar. Actualiza el catálogo y vuelve a comprobarlo.");
 }

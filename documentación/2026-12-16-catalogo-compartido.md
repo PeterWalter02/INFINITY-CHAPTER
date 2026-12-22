@@ -61,3 +61,9 @@ Aplica las migraciones pendientes de Supabase en orden, incluida `supabase/migra
 Para comprobar el flujo, crea un libro de prueba en **Admin**. Selecciónalo, pulsa **Eliminar libro** y cancela para comprobar que la ficha sigue en la estantería. Vuelve a pulsar el botón, confirma y verifica que ya no aparece al recargar la portada. El borrado elimina la ficha, pero conserva el archivo de portada en Storage.
 
 En PostgreSQL 16 local se comprobaron la migración de colores y los permisos de cuentas editoras, lectoras y anónimas. En Chrome, con Supabase simulado, se verificaron los colores, la visibilidad del botón según el permiso, la cancelación, el mensaje de error y la desaparición de la ficha al confirmar.
+
+### Restaurar el borrado en producción
+
+El 22 de diciembre se comprobó que en el proyecto desplegado faltaban el permiso `DELETE` y la política de borrado de `public.books`, aunque el panel ya reconocía a los administradores. Aplica [la migración de reparación](../supabase/migrations/2026122203_restore_book_delete.sql) en el SQL Editor del proyecto que usa Vercel. Es repetible y no modifica filas; se limita al permiso de borrado, sin volver a aplicar el cambio histórico de color.
+
+Para verificar, elimina desde el panel un libro de prueba con un género secundario y comprueba que desaparece también su asociación. Las cuentas lectoras no pueden borrar fichas. Para volver al estado anterior del proyecto afectado, ejecuta `revoke delete on public.books from authenticated; drop policy if exists books_editor_delete on public.books;`. Esto deshabilita el borrado; no recupera libros que se hayan eliminado después de activar el permiso.
