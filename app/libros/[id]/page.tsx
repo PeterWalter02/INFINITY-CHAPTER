@@ -6,6 +6,7 @@ import { BookCover } from "../../../components/book-cover";
 import { BookGenres } from "../../../components/book-genres";
 import { EditBookLink } from "../../../components/edit-book-link";
 import { Icon } from "../../../components/icon";
+import { SaveToLibrary } from "../../../components/save-to-library";
 import { bookGenreIds, bookGoodreadsLink, bookHref, httpsUrl, ratingFormat, readingStoreKeys, readingStores, readingUrl } from "../../../data/catalog";
 import { findGenres, findPublicBook } from "../../../data/supabase-catalog";
 
@@ -90,6 +91,7 @@ export default async function BookPage({ params }: Props) {
               ) : <span className="book-rating-source">Valoración editorial</span>}
             </div>
           ) : <p className="book-detail-muted">Sin puntuación todavía</p>}
+          <SaveToLibrary bookId={book.id} />
           <section className="book-detail-section" aria-labelledby="synopsis-heading">
             <h2 id="synopsis-heading">Sinopsis</h2>
             <p className="book-detail-synopsis">{book.synopsis || "Todavía no hay una sinopsis disponible."}</p>

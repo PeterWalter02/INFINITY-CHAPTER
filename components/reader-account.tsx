@@ -20,6 +20,7 @@ export function ReaderAccount({ mode }: { mode: "login" | "register" }) {
           <>
             <ProfileEditor key={session.user.id} />
             <div className="account-details">
+              <Link className="text-action" href="/biblioteca">Abrir mi biblioteca</Link>
               {access === "admin" && <p>Cuenta administradora · <Link className="text-action" href="/admin">Abrir el catálogo de administración</Link></p>}
               {access === "reader" && <p>Cuenta lectora</p>}
               {access === "unavailable" && <p role="status">No se pudieron comprobar los permisos. Recarga para volver a intentarlo.</p>}

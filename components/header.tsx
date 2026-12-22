@@ -8,7 +8,7 @@ import { useAuth } from "./auth-provider";
 import { Brand } from "./brand";
 import { Icon } from "./icon";
 
-const pendingSections = ["Novedades", "Comunidad", "Mi biblioteca"];
+const pendingSections = ["Novedades", "Comunidad"];
 
 function HeaderAvatar({ src }: { src: string }) {
   const [failed, setFailed] = useState(false);
@@ -17,7 +17,7 @@ function HeaderAvatar({ src }: { src: string }) {
   );
 }
 
-export function Header({ isAdmin = false, onHomePage = !isAdmin }: { isAdmin?: boolean; onHomePage?: boolean }) {
+export function Header({ isAdmin = false, onHomePage = !isAdmin, onLibraryPage = false }: { isAdmin?: boolean; onHomePage?: boolean; onLibraryPage?: boolean }) {
   const { session, access, profile } = useAuth();
   const [panel, setPanel] = useState<"menu" | "profile" | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -68,6 +68,7 @@ export function Header({ isAdmin = false, onHomePage = !isAdmin }: { isAdmin?: b
             {pendingSections.map((section) => (
               <li key={section}><span className="pending-link">{section}<small>Próximamente</small></span></li>
             ))}
+            <li><Link href="/biblioteca" aria-current={onLibraryPage ? "page" : undefined} onClick={() => setPanel(null)}>Mi biblioteca</Link></li>
           </ul>
         </nav>
         <div className="profile-preview" id="profile-preview" hidden={panel !== "profile"}>
