@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { supabase } from "../data/supabase-catalog";
 import { AccountForm, SignOutButton } from "./account-form";
+import { AdminNavigation } from "./admin-navigation";
 import { useAuth } from "./auth-provider";
 import { BookAdmin } from "./book-admin";
 import { Icon } from "./icon";
@@ -36,7 +37,10 @@ export function CatalogAccess({ initialBookId }: { initialBookId?: string }) {
             {access === "checking" && <p role="status">Comprobando permisos…</p>}
             {access === "reader" && <p className="admin-error" role="alert">Esta cuenta no está autorizada para editar el catálogo.</p>}
             {access === "unavailable" && <p className="admin-error" role="alert">No se pudieron comprobar los permisos. Recarga la página para volver a intentarlo.</p>}
-            {access === "admin" && <BookAdmin key={`${session.user.id}:${initialBookId ?? ""}`} initialBookId={initialBookId} />}
+            {access === "admin" && <>
+              <AdminNavigation current="catalog" />
+              <BookAdmin key={`${session.user.id}:${initialBookId ?? ""}`} initialBookId={initialBookId} />
+            </>}
           </>
         )}
     </>
