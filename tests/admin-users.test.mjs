@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DELETE, GET } from "../app/api/admin/users/route.ts";
+import { DELETE, GET, PATCH } from "../app/api/admin/users/route.ts";
 
 const id = "a0000000-0000-4000-8000-000000000002";
 const headers = { authorization: "Bearer admin-test" };
@@ -24,6 +24,35 @@ test("the register checks the session and paginates without caching account data
   const response = await GET(request("?page=2", { headers }));
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.deepEqual(await response.json(), { users: rows.slice(0, 25), page: 2, hasNext: true });
+});
+
+test("the register reports a missing database function as a migration problem", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({ code: "PGRST202" }, { status: 404 }));
+  const response = await GET(request("", { headers }));
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /migración/);
+});
+
+test("granting admin access uses the caller's session and handles ineligible accounts", async (t) => {
+  let outcome = "unconfirmed";
+  const authRequest = (sessionHeaders = headers) => request(`?id=${id}`, { headers: sessionHeaders, method: "PATCH" });
+  const fetchMock = t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(url.pathname, "/rest/v1/rpc/admin_grant_role");
+    assert.deepEqual(JSON.parse(init.body), { target_user_id: id });
+    assert.equal(init.headers.apikey, "publishable-test");
+    if (init.headers.authorization !== headers.authorization) return new Response(null, { status: 403 });
+    return Response.json(outcome);
+  });
+  assert.equal((await PATCH(authRequest({}))).status, 401);
+  assert.equal(fetchMock.mock.callCount(), 0);
+  assert.equal((await PATCH(authRequest({ authorization: "Bearer reader-test" }))).status, 403);
+  assert.equal((await PATCH(authRequest())).status, 409);
+  outcome = "not_found";
+  assert.equal((await PATCH(authRequest())).status, 404);
+  outcome = "granted";
+  const response = await PATCH(authRequest());
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
 });
 
 test("deletion keeps administrator accounts protected and removes reader avatars before calling Auth", async (t) => {

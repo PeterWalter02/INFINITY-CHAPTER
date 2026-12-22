@@ -32,7 +32,7 @@ function UsersTable({ token }: { token: string }) {
   const [result, setResult] = useState<{
     page: number; version: number; data?: AdminUsersPage; error?: string;
   }>();
-  const [deleting, setDeleting] = useState<string>();
+  const [pending, setPending] = useState<{ id: string; method: "DELETE" | "PATCH" }>();
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
   const current = result?.page === page && result.version === version ? result : undefined;
@@ -55,21 +55,25 @@ function UsersTable({ token }: { token: string }) {
     return () => controller.abort();
   }, [page, token, version]);
 
-  async function deleteUser(user: AdminUser) {
+  async function changeUser(user: AdminUser, method: "DELETE" | "PATCH") {
+    const deleting = method === "DELETE";
     const label = user.email ?? user.username ?? user.id;
-    if (!window.confirm(`¿Eliminar definitivamente la cuenta ${label} y su perfil? Esta acción no se puede deshacer.`)) return;
-    setDeleting(user.id);
+    const confirmation = deleting
+      ? `¿Eliminar definitivamente la cuenta ${label} y su perfil? Esta acción no se puede deshacer.`
+      : `¿Hacer administradora a la cuenta ${label}? Podrá editar el catálogo y gestionar usuarios, incluidos los permisos de administración.`;
+    if (!window.confirm(confirmation)) return;
+    setPending({ id: user.id, method });
     setActionError("");
     setNotice("");
     try {
-      await usersRequest(`id=${encodeURIComponent(user.id)}`, token, { method: "DELETE" });
-      setNotice("Cuenta eliminada.");
-      if (page > 1 && data?.users.length === 1) setPage(page - 1);
+      await usersRequest(`id=${encodeURIComponent(user.id)}`, token, { method });
+      setNotice(deleting ? "Cuenta eliminada." : "Permisos de administración concedidos.");
+      if (deleting && page > 1 && data?.users.length === 1) setPage(page - 1);
       setVersion((value) => value + 1);
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : "No se pudo eliminar la cuenta.");
+      setActionError(error instanceof Error ? error.message : "No se pudo completar la acción.");
     } finally {
-      setDeleting(undefined);
+      setPending(undefined);
     }
   }
 
@@ -77,7 +81,7 @@ function UsersTable({ token }: { token: string }) {
     <section className="admin-panel" aria-labelledby="admin-users-table">
       <div className="admin-library-heading">
         <h2 id="admin-users-table">Cuentas registradas</h2>
-        <button type="button" className="text-action" disabled={!current || Boolean(deleting)} onClick={() => {
+        <button type="button" className="text-action" disabled={!current || Boolean(pending)} onClick={() => {
           setActionError("");
           setNotice("");
           setVersion((value) => value + 1);
@@ -105,10 +109,16 @@ function UsersTable({ token }: { token: string }) {
                     <td><DateCell value={user.created_at} fallback="Sin fecha" /></td>
                     <td><DateCell value={user.last_sign_in_at} fallback="Todavía no ha iniciado sesión" /></td>
                     <td>{user.is_admin ? <span>Cuenta protegida</span> : (
-                      <button type="button" className="text-action admin-genre-delete" disabled={Boolean(deleting)}
-                        aria-label={`Eliminar a ${user.email ?? user.username ?? user.id}`} onClick={() => void deleteUser(user)}>
-                        {deleting === user.id ? "Eliminando…" : "Eliminar"}
-                      </button>
+                      <div className="admin-user-actions">
+                        {user.email_confirmed_at && <button type="button" className="text-action" disabled={Boolean(pending)}
+                          aria-label={`Hacer administrador a ${user.email ?? user.username ?? user.id}`} onClick={() => void changeUser(user, "PATCH")}>
+                          {pending?.id === user.id && pending.method === "PATCH" ? "Concediendo permisos…" : "Hacer administrador"}
+                        </button>}
+                        <button type="button" className="text-action admin-genre-delete" disabled={Boolean(pending)}
+                          aria-label={`Eliminar a ${user.email ?? user.username ?? user.id}`} onClick={() => void changeUser(user, "DELETE")}>
+                          {pending?.id === user.id && pending.method === "DELETE" ? "Eliminando…" : "Eliminar"}
+                        </button>
+                      </div>
                     )}</td>
                   </tr>
                 ))}
@@ -116,9 +126,9 @@ function UsersTable({ token }: { token: string }) {
             </table>
           </div>
           <nav className="admin-users-pagination" aria-label="Páginas del registro">
-            <button type="button" className="text-action" disabled={page === 1 || Boolean(deleting)} onClick={() => setPage(page - 1)}>Anterior</button>
+            <button type="button" className="text-action" disabled={page === 1 || Boolean(pending)} onClick={() => setPage(page - 1)}>Anterior</button>
             <span>Página {data.page}</span>
-            <button type="button" className="text-action" disabled={!data.hasNext || Boolean(deleting)} onClick={() => setPage(page + 1)}>Siguiente</button>
+            <button type="button" className="text-action" disabled={!data.hasNext || Boolean(pending)} onClick={() => setPage(page + 1)}>Siguiente</button>
           </nav>
         </>
       ))}

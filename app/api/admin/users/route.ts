@@ -18,7 +18,7 @@ async function usersRpc<T>(request: Request, name: string, args: Record<string, 
   const apikey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   try {
     if (!url || !apikey) throw new Error("Supabase unavailable");
-    // Both RPCs authorize against the caller's session in PostgreSQL.
+    // The RPCs authorize against the caller's session in PostgreSQL.
     const response = await fetch(new URL(`/rest/v1/rpc/${name}`, url), {
       method: "POST",
       headers: { authorization, apikey, "content-type": "application/json" },
@@ -29,6 +29,12 @@ async function usersRpc<T>(request: Request, name: string, args: Record<string, 
     });
     if (response.status === 401) return { error: errorResponse("Tu sesión no es válida. Vuelve a iniciar sesión.", 401) };
     if (response.status === 403) return { error: errorResponse("Esta cuenta no tiene acceso a la gestión de usuarios.", 403) };
+    if (response.status === 404) {
+      const body = await response.json().catch(() => null);
+      if (body?.code === "PGRST202") {
+        return { error: errorResponse("Falta aplicar la migración de esta función en Supabase.", 503) };
+      }
+    }
     if (!response.ok) throw new Error("Users RPC unavailable");
     return { data: await response.json() as T, url };
   } catch {
@@ -44,6 +50,17 @@ export async function GET(request: Request) {
   const result = await usersRpc<AdminUser[]>(request, "admin_list_users", { page_number: page });
   if (result.error) return result.error;
   return Response.json({ users: result.data.slice(0, pageSize), page, hasNext: page < 10000 && result.data.length > pageSize } satisfies AdminUsersPage, { headers });
+}
+
+export async function PATCH(request: Request) {
+  const id = new URL(request.url).searchParams.get("id");
+  if (!id || !userIdPattern.test(id)) return errorResponse("Identificador de usuario no válido.", 400);
+  const result = await usersRpc<string>(request, "admin_grant_role", { target_user_id: id });
+  if (result.error) return result.error;
+  if (result.data === "not_found") return errorResponse("La cuenta ya no existe.", 404);
+  if (result.data === "unconfirmed") return errorResponse("La cuenta debe confirmar su correo antes de recibir permisos de administración.", 409);
+  if (result.data !== "granted") return errorResponse("No se pudieron conceder los permisos de administración.", 503);
+  return new Response(null, { status: 204, headers });
 }
 
 export async function DELETE(request: Request) {
