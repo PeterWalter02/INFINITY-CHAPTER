@@ -75,16 +75,6 @@
 }
 .pride-label svg { width: 15px; height: 15px; flex: none; }
 
-.book-cover.pride-cover {
-  border: 1px solid transparent;
-  background: var(--pride-frame) padding-box, var(--pride-edge) border-box;
-  color: var(--pride-ink);
-}
-.book-cover.pride-cover::after {
-  inset: 0 auto 0 0;
-  width: 7%;
-  background: linear-gradient(90deg, #32293620, transparent 60%, #fff7 74%, #32293620 87%, transparent), linear-gradient(var(--pride-colors));
-}
 .pride-cover .cover-content { grid-template-rows: .4fr .95fr 1.65fr .55fr; min-height: 0; }
 .pride-cover .cover-title { font-size: 11cqw; -webkit-line-clamp: 4; }
 .pride-cover-motif { width: 42%; height: auto; border-radius: 50%; padding: 5%; background: var(--pride-paper); }

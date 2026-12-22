@@ -12,7 +12,7 @@ Permitir que un libro aparezca en varios géneros sin duplicar su ficha y dar a 
 
 - `books.genre` sigue identificando el género principal. Las consultas públicas cargan también `book_genres`; el catálogo y la estantería administrativa cruzan los dos tipos de asociación con la búsqueda y cuentan cada libro una vez por género. Las fichas muestran todos los géneros, empezando por el principal.
 - El editor permite seleccionar un género principal y marcar o desmarcar los adicionales. El CSV mantiene `genero` y admite la columna opcional `generos_adicionales`, con nombres o identificadores separados por `|` (por ejemplo, `LGBTIQ+|misterio`). Los CSV existentes siguen siendo válidos.
-- La tarjeta del género, las etiquetas de la ficha, las portadas y el encabezado del filtro usan una paleta editorial de seis colores. En el listado, todas las tarjetas de libros comparten el fondo claro y solo muestran el género principal. `BookCover` distingue los libros asociados en cualquier categoría: aplica el acabado solo al marco y al lomo si hay imagen original, y usa un diseño ilustrado con título y autoría cuando no la hay. La paleta sigue siendo clara con la preferencia oscura del dispositivo, con tonos pastel algo más apagados y texto oscuro.
+- La tarjeta del género, las etiquetas de la ficha y el encabezado del filtro usan una paleta editorial de seis colores. En el listado, todas las tarjetas de libros comparten el fondo claro y solo muestran el género principal. Las portadas usan el color elegido en el editor para el marco y el lomo, o para todo el fondo cuando no hay imagen. Las portadas ilustradas de libros asociados a LGBTIQ+ conservan el motivo de arcoíris. La paleta de los elementos del género sigue siendo clara con la preferencia oscura del dispositivo, con tonos pastel algo más apagados y texto oscuro.
 
 ## Decisiones técnicas y motivos
 
@@ -30,7 +30,7 @@ Permitir que un libro aparezca en varios géneros sin duplicar su ficha y dar a 
 ## Cómo comprobar el funcionamiento
 
 1. En un Supabase nuevo, aplicar `2026122001_book_genres_rainbow.sql` antes de desplegar esta versión. La migración ya está instalada en el proyecto compartido. Ejecutar `supabase/tests/book_genres.sql` en desarrollo para comprobar los permisos y el guardado; la prueba revierte sus cambios.
-2. Abrir la portada y seleccionar LGBTIQ+. Comprobar el total y combinarlo con una búsqueda. Abrir un libro con portada y otro sin ella. Localizar el primero desde su género original y comprobar que conserva el marco LGBTIQ+.
+2. Abrir la portada y seleccionar LGBTIQ+. Comprobar el total y combinarlo con una búsqueda. Abrir un libro con portada y otro sin ella. En el editor, cambiar «Color de la base» y comprobar que se ve tanto en la vista previa como en la ficha pública al guardar. El icono del género y el motivo de la portada ilustrada siguen mostrando el arcoíris.
 3. En `/admin`, abrir una ficha con cuenta editora y agregar o retirar un género adicional. Guardar y recargar. Comprobar la ficha pública y los contadores de ambos géneros. Importar un CSV con y sin la columna opcional.
 
 Para verificar el estado del catálogo después de migrar:

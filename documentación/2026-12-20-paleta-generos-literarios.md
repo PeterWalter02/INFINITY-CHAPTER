@@ -23,7 +23,7 @@ Diferenciar los géneros que compartían colores e iconos en el atlas y dar a su
 ## Decisiones técnicas y motivos
 
 - Supabase sigue siendo la fuente de los iconos y tonos. La migración amplía las paletas admitidas y actualiza `genres.icon`, `genres.tone` y `genres.default_cover_tone`, además de `books.tone` para los libros de los siete géneros principales. Los identificadores existentes se conservan, incluido `k` para Narrativa.
-- El color se aplica al marco de la imagen original o a la portada ilustrada si falta la imagen. Se conserva la prioridad visual del arcoíris en los libros asociados a LGBTIQ+.
+- El color elegido en el editor se aplica al marco de la imagen original o a la portada ilustrada si falta la imagen, también para los libros asociados a LGBTIQ+.
 - El panel propone el color del nuevo género al asignarlo como principal. El editor todavía puede elegir otro color; los libros existentes solo se recolorean en bloque al ejecutar esta migración.
 
 ## Archivos relevantes
