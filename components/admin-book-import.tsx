@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { downloadImportCover } from "../data/book-cover-files";
 import { assessImportRows, importFieldKeys, importFields, maxImportBytes, maxImportRows, resolveImportGenre, type ImportField, type ImportPreview } from "../data/book-import";
-import { bookGenreIds, getGenre, type CatalogBook } from "../data/catalog";
-import { listBooks, persistBook } from "../data/supabase-catalog";
+import { bookGenreIds, getGenre, readingStoreKeys, readingStores, type CatalogBook } from "../data/catalog";
+import { listBooks, persistBook, publicBookCoverUrl } from "../data/supabase-catalog";
 import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
 
@@ -98,10 +98,11 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
       // Recheck the confirmed rows against a fresh snapshot before writing. Supabase still enforces the unique ISBN on insert.
       const latest = await listBooks(AbortSignal.timeout(10000));
       const checked = assessImportRows(ready.map(({ row }) => row), genres, latest);
-      for (const [index, { row, book, coverUrl, issues }] of checked.entries()) {
+      for (const [index, { row, book, coverUrl, coverPath, issues }] of checked.entries()) {
         try {
           if (!book) throw new Error(issues.join(" "));
-          const result = await persistBook(book, coverUrl ? () => downloadImportCover(coverUrl) : null);
+          const source = coverUrl ?? (coverPath ? publicBookCoverUrl(coverPath) : undefined);
+          const result = await persistBook(book, source ? () => downloadImportCover(source) : null);
           setSaved((current) => ({ ...current, [row.line]: result }));
           imported++;
         } catch (reason) {
@@ -124,6 +125,7 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
       <summary>Importar libros desde CSV</summary>
       <p className="admin-help">En Excel, guarda la hoja como «CSV UTF-8». Puedes subir hasta {maxImportRows} filas y 512 KB por archivo.</p>
       <p className="admin-help">La columna opcional <code>generos_adicionales</code> admite nombres o identificadores separados por <code>|</code>.</p>
+      <p className="admin-help"><code>reading_links</code> admite un objeto JSON con enlaces a Goodreads, Fnac, Casa del Libro, Amazon o Kindle.</p>
       <div className="admin-fields admin-import-upload">
         <label>Archivo CSV
           <input type="file" accept=".csv,text/csv" disabled={busy} onChange={(event) => {
@@ -138,7 +140,7 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
       <p className="admin-import-status" role="status">{uploading ? "Leyendo el archivo…"
         : progress ? `Procesadas: ${progress.done} de ${progress.total}.`
         : notice || (fileName ? `Vista previa: ${fileName}` : "")}</p>
-      {!!preview?.ignoredColumns.length && <p className="admin-help">Columnas que no se importan: {preview.ignoredColumns.join(", ")}.</p>}
+      {!!preview?.ignoredColumns.length && <p className="admin-help">Columnas sin un campo de importación: {preview.ignoredColumns.join(", ")}.</p>}
       {preview?.rows.length === 0 && <p className="admin-help">El archivo tiene cabecera, pero no contiene libros.</p>}
       {!!preview?.rows.length && (
         <>
@@ -153,9 +155,12 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
               const book = saved[line];
               const genre = resolveImportGenre(values.genre ?? "", genres);
               const reviewed = book ?? assessment.get(line)?.book;
-              const genreNames = reviewed ? bookGenreIds(reviewed).map((id) => getGenre(id, genres).name).join(" · ")
-                : [genre?.name ?? values.genre, values.additionalGenres].filter(Boolean).join(" · ");
-              const issues = [...(assessment.get(line)?.issues ?? []), saveErrors[line]].filter(Boolean);
+               const genreNames = reviewed ? bookGenreIds(reviewed).map((id) => getGenre(id, genres).name).join(" · ")
+                 : [genre?.name ?? values.genre, values.additionalGenres].filter(Boolean).join(" · ");
+              const year = reviewed?.publicationYear ?? values.publicationYear;
+              const pages = reviewed?.pageCount ?? values.pageCount;
+              const stores = readingStoreKeys.filter((store) => reviewed?.readingLinks?.[store]).map((store) => readingStores[store].name);
+               const issues = [...(assessment.get(line)?.issues ?? []), saveErrors[line]].filter(Boolean);
               return (
                 <li key={line} className="admin-import-row">
                   <div className="admin-import-row-heading">
@@ -163,8 +168,10 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
                     <span className={issues.length ? "admin-import-issue" : "admin-import-ok"}>{book ? "Guardada" : issues.length ? "Revisar" : "Lista"}</span>
                   </div>
                   <p className="admin-help">{[
-                    book?.author ?? values.author, genreNames, values.isbn && `ISBN: ${values.isbn}`,
-                    values.rating && `Puntuación: ${values.rating}`, values.coverUrl && "Portada por URL",
+                     book?.author ?? values.author, genreNames, values.isbn && `ISBN: ${values.isbn}`,
+                     year && `Año: ${year}`, pages && `${pages} páginas`,
+                     !!stores.length && `Enlaces: ${stores.join(", ")}`, reviewed?.featured && "Destacado",
+                     values.rating && `Puntuación: ${values.rating}`, values.coverUrl && "Portada incluida",
                   ].filter(Boolean).join(" · ") || "Faltan datos del libro."}</p>
                   {!!issues.length && <ul className="admin-import-errors">{issues.map((message, index) => <li key={index}>{message}</li>)}</ul>}
                   {book ? <button className="text-action" type="button" disabled={busy} onClick={() => onEdit(book)}>Editar libro guardado</button> : (
@@ -172,12 +179,12 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
                       <summary>Corregir fila {line}</summary>
                       <fieldset className="admin-fields admin-import-fields" disabled={busy}>
                         {importFieldKeys.map((key) => (
-                          <label key={key} className={key === "synopsis" ? "admin-import-wide-field" : undefined}>
+                           <label key={key} className={key === "synopsis" || key === "readingLinks" ? "admin-import-wide-field" : undefined}>
                             {importFields[key].label}
                             {key === "genre" ? <select value={genre?.id ?? ""} onChange={(event) => changeValue(line, key, event.target.value)}>
                               <option value="">Elige un género</option>
                               {genres.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                            </select> : key === "synopsis" ? <textarea rows={3} value={values[key] ?? ""} onChange={(event) => changeValue(line, key, event.target.value)} />
+                             </select> : key === "synopsis" || key === "readingLinks" ? <textarea rows={3} value={values[key] ?? ""} onChange={(event) => changeValue(line, key, event.target.value)} />
                               : <input inputMode={key === "rating" ? "decimal" : key === "coverUrl" || key === "ratingSourceUrl" ? "url" : undefined}
                                   value={values[key] ?? ""} onChange={(event) => changeValue(line, key, event.target.value)} />}
                           </label>

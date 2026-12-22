@@ -19,6 +19,10 @@ function client() {
   return supabase;
 }
 
+export function publicBookCoverUrl(path: string) {
+  return client().storage.from(coverBucket).getPublicUrl(path).data.publicUrl;
+}
+
 type BookRow = Pick<CatalogBook, "id" | "title" | "author" | "genre" | "tone"> & {
   rating: number | null;
   featured: boolean;
@@ -51,7 +55,7 @@ function toBook(row: BookRow): CatalogBook {
     readingLinks: reading_links,
     editorialKey: editorial_key ?? undefined,
     coverPath: cover_image ?? undefined,
-    coverImage: cover_image ? client().storage.from(coverBucket).getPublicUrl(cover_image).data.publicUrl : undefined,
+    coverImage: cover_image ? publicBookCoverUrl(cover_image) : undefined,
   };
 }
 
