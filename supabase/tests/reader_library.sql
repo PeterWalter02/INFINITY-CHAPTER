@@ -24,6 +24,28 @@ begin
     on conflict (user_id, book_id) do nothing;
   if not exists (select from public.reader_library where book_id = book and status = 'reading')
     then raise exception 'Saving the book again reset its status'; end if;
+  update public.reader_library set status = 'read', rating = 4, review = 'Muy buena lectura' where book_id = book;
+  if not found or not exists (
+    select from public.reader_library where book_id = book and rating = 4 and reviewed_at is not null
+  ) then raise exception 'Could not save a rating and review'; end if;
+  begin
+    update public.reader_library set rating = 6 where book_id = book;
+    raise exception 'An out-of-range rating was accepted';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.reader_library set review = '   ' where book_id = book;
+    raise exception 'A blank review was accepted';
+  exception when check_violation then null;
+  end;
+  update public.reader_library set status = 'reading' where book_id = book;
+  if exists (select from public.reader_library
+    where book_id = book and (rating is not null or review is not null or reviewed_at is not null))
+    then raise exception 'Leaving the read shelf kept a review'; end if;
+  update public.reader_library set rating = 5, review = 'Otra reseña' where book_id = book;
+  if exists (select from public.reader_library
+    where book_id = book and (rating is not null or review is not null))
+    then raise exception 'A review was stored outside the read shelf'; end if;
   begin
     insert into public.reader_library (user_id, book_id) values (other_id, book);
     raise exception 'Could add a book to another account';
@@ -60,6 +82,7 @@ do $$
 begin
   if exists (select from public.reader_library) then raise exception 'A deleted book remained on a shelf'; end if;
   if has_table_privilege('anon', 'public.reader_library', 'select') then raise exception 'Anonymous library access'; end if;
+  if has_column_privilege('anon', 'public.reader_library', 'review', 'select') then raise exception 'Anonymous review access'; end if;
 end;
 $$;
 
