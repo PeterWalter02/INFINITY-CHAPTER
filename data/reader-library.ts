@@ -14,6 +14,8 @@ export type ReviewInput = { rating: number | null; review: string | null };
 const columns = "book_id,status,rating,review,reviewed_at";
 const baseColumns = "book_id,status";
 type BaseLibraryEntry = Pick<LibraryEntry, "book_id" | "status">;
+let reviewsSupported = true;
+export function libraryReviewsSupported() { return reviewsSupported; }
 
 function library() {
   if (!supabase) throw new Error("La conexión con Supabase todavía no está configurada.");
@@ -21,21 +23,26 @@ function library() {
 }
 
 function missingReviewColumns(error: { code: string; message: string }) {
-  return error.code === "42703" || error.code === "PGRST204" || /rating|review|reviewed_at/.test(error.message);
+  return error.code === "42703" || error.code === "PGRST204" || /rating|review|reviewed_at/i.test(error.message);
 }
 
 function withEmptyReview(entry: BaseLibraryEntry): LibraryEntry {
+  reviewsSupported = false;
   return { ...entry, rating: null, review: null, reviewed_at: null };
 }
 
 function libraryError(error: { code: string; message: string }, fallback: string) {
   if (error.code === "PGRST205" || error.code === "42P01") return new Error("Mi biblioteca todavía no está habilitada en Supabase.");
-  if (missingReviewColumns(error)) return new Error("Mi biblioteca necesita actualizar su base de datos. Vuelve a intentarlo en unos minutos.");
+  if (missingReviewColumns(error)) {
+    reviewsSupported = false;
+    return new Error("Las puntuaciones y reseñas no están disponibles todavía. Hay que aplicar la migración 2026122205_reader_reviews.sql en Supabase.");
+  }
   if (error.code === "23503") return new Error("El libro ya no está disponible en el catálogo.");
   return new Error(fallback);
 }
 
 export async function listLibrary(userId: string, signal: AbortSignal): Promise<LibraryEntry[]> {
+  reviewsSupported = true;
   const entries: LibraryEntry[] = [];
   const pageSize = 100;
   for (let offset = 0; ; offset += pageSize) {

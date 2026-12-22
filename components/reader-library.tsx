@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { bookHref } from "../data/catalog";
-import { listLibrary, moveLibraryEntry, readingShelves, removeLibraryEntry, type LibraryEntry, type ReadingStatus } from "../data/reader-library";
+import { libraryReviewsSupported, listLibrary, moveLibraryEntry, readingShelves, removeLibraryEntry, type LibraryEntry, type ReadingStatus } from "../data/reader-library";
 import { supabase } from "../data/supabase-catalog";
 import { AccountForm } from "./account-form";
 import { useAuth } from "./auth-provider";
@@ -127,7 +127,10 @@ function Bookshelves({ userId }: { userId: string }) {
                         onClick={() => void changeEntry(entry, book?.title ?? "Libro no disponible")}>Quitar</button>
                     </div>
                   </div>
-                  {entry.status === "read" && (
+                  {entry.status === "read" && !libraryReviewsSupported() && (
+                    <p className="account-message account-error" role="alert">Las puntuaciones y reseñas no están disponibles todavía. Hay que aplicar la migración 2026122205_reader_reviews.sql en Supabase.</p>
+                  )}
+                  {entry.status === "read" && libraryReviewsSupported() && (
                     <BookReviewEditor userId={userId} entry={entry} title={book?.title ?? "Libro no disponible"}
                       onSaved={(saved) => setEntries((current) => current?.map((row) => row.book_id === saved.book_id ? saved : row))} />
                   )}
