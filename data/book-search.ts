@@ -113,6 +113,12 @@ function sameWork(a: CompletionEdition, b: CompletionEdition) {
   return normalizeForMatch(a.title) === normalizeForMatch(b.title) && normalizeForMatch(a.author) === normalizeForMatch(b.author);
 }
 
+function sameEdition(a: CompletionEdition, b: CompletionEdition) {
+  if (a.editionId && b.editionId && a.editionId === b.editionId) return true;
+  const isbn = normalizeIsbn(a.isbn ?? "");
+  return isbn !== undefined && isbn === normalizeIsbn(b.isbn ?? "");
+}
+
 async function enrich(candidates: CompletionEdition[], book: CompletionIdentity, context: RunContext) {
   for (const candidate of candidates.slice(0, 2)) {
     if (!candidate.workId || context.signal?.aborted) continue;
@@ -151,6 +157,8 @@ function merge(candidates: CompletionEdition[]) {
     }
     for (const field of reviewFields) {
       if (primary[field] !== undefined || other[field] === undefined) continue;
+      // Pagination cannot be inferred from another edition of the same work.
+      if (field === "pageCount" && !sameEdition(primary, other)) continue;
       (primary as unknown as Record<string, unknown>)[field] = other[field];
       primary.fieldSources = { ...primary.fieldSources, [field]: `${other.source}${other.title !== primary.title ? ` · ${other.title}` : ""}` };
       merged = true;

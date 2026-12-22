@@ -250,6 +250,10 @@ export function completionDraft(book: CatalogBook, metadata: EditionMetadata, ov
   return draft;
 }
 
+export function pageCountDraft(book: CatalogBook, metadata: EditionMetadata): CompletionDraft {
+  return book.pageCount === undefined && metadata.pageCount !== undefined ? { pageCount: String(metadata.pageCount) } : {};
+}
+
 export function assessCompletion(book: CatalogBook, draft: CompletionDraft, overwrite: boolean) {
   const fields: CompletionField[] = [];
   const issues: string[] = [];

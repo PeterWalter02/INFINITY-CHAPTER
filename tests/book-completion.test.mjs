@@ -13,7 +13,7 @@ registerHooks({ resolve(specifier, context, next) {
   }
 } });
 
-const { applyCompletionBatch, assessCompletion, completionDraft, missingCompletionFields, purchaseLinks, rankCompletionEditions } = await import("../data/book-completion.ts");
+const { applyCompletionBatch, assessCompletion, completionDraft, missingCompletionFields, pageCountDraft, purchaseLinks, rankCompletionEditions } = await import("../data/book-completion.ts");
 const { GET } = await import("../app/api/admin/book-completion/route.ts");
 const { readingUrl, bookGoodreadsLink } = await import("../data/catalog.ts");
 const isbn = "9780140328721";
@@ -46,10 +46,10 @@ test("consulta admin: ISBN verificado, metadatos y Goodreads, sin inventar una p
       search.push(url.searchParams);
       if (url.searchParams.get("title") === "Sin coincidencia") return json({ docs: [] });
       return json({ docs: [{ key: "/works/OL45804W", title: book.title, author_name: [book.author],
-        editions: { docs: [{ key: "/books/OL7353617M", title: book.title, isbn: ["0140328726"], cover_i: 15152634 }] } }] });
+        editions: { docs: [{ key: "/books/OL7353617M", title: book.title, isbn: ["0140328726"], cover_i: 15152634, number_of_pages: 96 }] } }] });
     }
     if (url.pathname.endsWith("/editions.json")) return json({ entries: [
-      { key: "/books/OL1M", title: book.title, languages: [{ key: "/languages/cat" }], works: [{ key: "/works/OL45804W" }] },
+      { key: "/books/OL1M", title: book.title, number_of_pages: 112, languages: [{ key: "/languages/cat" }], works: [{ key: "/works/OL45804W" }] },
     ] });
     if (url.pathname === "/books/OL7353617M.json") return json({ works: [{ key: "/works/OL45804W" }],
       isbn_13: [isbn], covers: [15152634], number_of_pages: 96, identifiers: { goodreads: ["1507552"] } });
@@ -65,6 +65,7 @@ test("consulta admin: ISBN verificado, metadatos y Goodreads, sin inventar una p
   const result = await (await lookup({ title: book.title, author: book.author, isbn })).json();
   assert.equal(search[0].get("isbn"), isbn);
   assert.equal(result.suggestedId, "OL7353617M");
+  assert.equal(result.candidates[0].pageCount, 96);
   const { metadata } = await (await lookup({ work: "OL45804W", edition: "OL7353617M", isbn, rating: "1" })).json();
   assert.equal(metadata.goodreads, goodreads);
   assert.equal(metadata.pageCount, 96);
@@ -78,11 +79,32 @@ test("consulta admin: ISBN verificado, metadatos y Goodreads, sin inventar una p
   assert.equal(search[1].get("author"), book.author);
   assert.equal(byTitle.candidates[0].language, "cat");
   assert.equal(byTitle.suggestedId, "OL1M");
+  assert.equal(byTitle.candidates[0].pageCount, 112);
 
   const missing = await (await lookup({ title: "Sin coincidencia", author: "Persona de prueba" })).json();
   assert.deepEqual(missing.candidates, []);
   assert.deepEqual(missing.warnings, []);
   assert.equal(mock.mock.calls.some(({ arguments: [, init] }) => ["PATCH", "PUT", "DELETE"].includes(init?.method)), false);
+});
+
+test("the pages-only batch persists only the page count of books without one", async () => {
+  const withPages = { ...book, id: "00000000-0000-4000-8000-000000000002", pageCount: 85 };
+  const metadata = { pageCount: 96, publisher: "Editorial de prueba", synopsis: "Sinopsis externa", goodreads };
+  const patches = [];
+  const outcomes = await applyCompletionBatch([book, withPages].map((original) => ({
+    book: original, draft: pageCountDraft(original, metadata), include: true, lookup: "found",
+  })), false, {
+    async download() { assert.fail("A pages-only batch must not download covers"); },
+    async persist(original, patch, cover) {
+      assert.equal(cover, null);
+      patches.push([original.id, patch]);
+      return { book: { ...original, ...patch } };
+    },
+    progress() {},
+  });
+  assert.deepEqual(patches, [[book.id, { pageCount: 96 }]]);
+  assert.equal(outcomes[0].book.pageCount, 96);
+  assert.match(assessCompletion(book, pageCountDraft(book, { pageCount: 0 }), false).issues[0], /Páginas/);
 });
 
 test("consulta la obra principal si la ficha del ISBN no tiene votos y conserva la edición", async (t) => {

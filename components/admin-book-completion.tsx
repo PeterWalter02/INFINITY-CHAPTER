@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { applyCompletionBatch, assessCompletion, completionDraft, completionFields, completionLabels, completionStores, currentCompletionValue, missingCompletionFields, movableGoodreadsSource, normalizeCompletionText, offersExternalMetadata, purchaseLinks,
+import { applyCompletionBatch, assessCompletion, completionDraft, completionFields, completionLabels, completionStores, currentCompletionValue, missingCompletionFields, movableGoodreadsSource, normalizeCompletionText, offersExternalMetadata, pageCountDraft, purchaseLinks,
   type CompletionDetails, type CompletionDiagnostic, type CompletionEdition, type CompletionJob, type CompletionOutcome, type CompletionSearch, type ConfidenceBand } from "../data/book-completion";
 import { downloadImportCover } from "../data/book-cover-files";
 import { copyCoverCandidates, copyOpenLibraryCover, openLibraryCover } from "../data/book-lookup";
@@ -13,12 +13,12 @@ import { BookCover } from "./book-cover";
 type Preview = CompletionJob & { candidates: CompletionEdition[]; edition: string; warnings: string[]; searchWarnings: string[];
   diagnostic?: CompletionDiagnostic; decision?: string; confidence?: number; band?: ConfidenceBand;
   fieldSources?: Record<string, string>; synopsisLanguage?: string; reviewLinks?: { goodreads: string };
-  otherEdition?: boolean; outcome?: CompletionOutcome };
-type Filter = "all" | "incomplete" | "cover" | "synopsis" | "rating" | "links";
+  otherEdition?: boolean; pagesOnly?: boolean; outcome?: CompletionOutcome };
+type Filter = "all" | "incomplete" | "cover" | "synopsis" | "pageCount" | "rating" | "links";
 type Activity = { label: string; done: number; total: number };
 
 const filterOptions: Record<Filter, string> = {
-  all: "Todos", incomplete: "Solo incompletos", cover: "Sin portada", synopsis: "Sin sinopsis", rating: "Sin puntuación", links: "Falta algún enlace",
+  all: "Todos", incomplete: "Solo incompletos", cover: "Sin portada", synopsis: "Sin sinopsis", pageCount: "Sin páginas", rating: "Sin puntuación", links: "Falta algún enlace",
 };
 const outcomeLabels: Record<CompletionOutcome["status"], string> = {
   saved: "Actualizado", unchanged: "Sin cambios", "no-data": "Sin datos nuevos", "not-found": "No encontrado", error: "Con errores",
@@ -41,7 +41,7 @@ function unique(values: readonly string[]) { return [...new Set(values.filter(Bo
 
 async function chooseEdition(row: Preview, id: string, overwrite: boolean, token: string, signal: AbortSignal): Promise<Preview> {
   const candidate = row.candidates.find((entry) => entry.id === id);
-  if (!candidate) return { ...row, edition: id, pendingReview: id !== manual, draft: completionDraft(row.book, {}, overwrite),
+  if (!candidate) return { ...row, edition: id, pendingReview: id !== manual, draft: row.pagesOnly ? {} : completionDraft(row.book, {}, overwrite),
     coverId: undefined, automaticCover: undefined, coverCandidates: undefined, fieldSources: undefined, warnings: row.searchWarnings };
   let metadata = candidate;
   let warnings = row.searchWarnings;
@@ -49,7 +49,7 @@ async function chooseEdition(row: Preview, id: string, overwrite: boolean, token
     const params = new URLSearchParams({ work: candidate.workId });
     if (candidate.editionId) params.set("edition", candidate.editionId);
     if (row.book.isbn && candidate.editionId) params.set("isbn", row.book.isbn);
-    if (overwrite || row.book.rating === undefined) {
+    if (!row.pagesOnly && (overwrite || row.book.rating === undefined)) {
       params.set("rating", "1");
       params.set("title", candidate.title);
       params.set("author", candidate.author);
@@ -57,19 +57,21 @@ async function chooseEdition(row: Preview, id: string, overwrite: boolean, token
     const details = await lookup<CompletionDetails>(params, token, signal);
     const defined = Object.fromEntries(Object.entries(details.metadata).filter(([, value]) => value != null));
     metadata = { ...candidate, ...defined };
+    if (details.metadata.pageCount !== undefined) metadata.fieldSources = { ...candidate.fieldSources, pageCount: candidate.source };
     warnings = [...warnings, ...details.warnings];
   }
   const automaticCover = metadata.coverCandidates?.[0]?.url ?? (metadata.coverId ? openLibraryCover(metadata.coverId) : undefined);
   return { ...row, edition: id, pendingReview: false, warnings, confidence: metadata.confidence, band: metadata.band,
     fieldSources: metadata.fieldSources, synopsisLanguage: metadata.synopsisLanguage,
     otherEdition: metadata.otherEdition, coverId: metadata.coverId, automaticCover, coverCandidates: metadata.coverCandidates,
-    draft: completionDraft(row.book, metadata, overwrite, automaticCover) };
+    draft: row.pagesOnly ? pageCountDraft(row.book, metadata) : completionDraft(row.book, metadata, overwrite, automaticCover) };
 }
 
-async function previewBook(book: CatalogBook, overwrite: boolean, token: string, signal: AbortSignal, options: { wide?: boolean; refresh?: boolean } = {}): Promise<Preview> {
-  const base: Preview = { book, include: true, draft: completionDraft(book, {}, overwrite), candidates: [], edition: manual,
+async function previewBook(book: CatalogBook, overwrite: boolean, token: string, signal: AbortSignal, options: { wide?: boolean; refresh?: boolean; pagesOnly?: boolean } = {}): Promise<Preview> {
+  const { pagesOnly } = options;
+  const base: Preview = { book, pagesOnly, include: true, draft: pagesOnly ? {} : completionDraft(book, {}, overwrite), candidates: [], edition: manual,
     warnings: [], searchWarnings: [], lookup: "not-needed", reviewLinks: { goodreads: "" } };
-  if (!offersExternalMetadata(book, overwrite)) return base;
+  if (pagesOnly ? book.pageCount !== undefined : !offersExternalMetadata(book, overwrite)) return base;
   const params = new URLSearchParams({ title: book.title, author: book.author });
   if (book.isbn) params.set("isbn", book.isbn);
   if (options.wide) params.set("wide", "1");
@@ -136,9 +138,10 @@ function Diagnostics({ diagnostic }: { diagnostic: CompletionDiagnostic }) {
 
 function PreviewRow({ row, overwrite, onEdit, onEdition, onRetry }: { row: Preview; overwrite: boolean;
   onEdit: (changes: Partial<Preview>) => void; onEdition: (id: string) => void; onRetry: () => void }) {
-  const { book, draft, candidates, edition, outcome } = row;
-  const assessment = assessCompletion(book, draft, overwrite);
-  const unavailable = missingCompletionFields(outcome?.book ?? book).filter((field) => outcome || !assessment.fields.includes(field));
+  const { book, draft, candidates, edition, outcome, pagesOnly } = row;
+  const assessment = assessCompletion(book, draft, overwrite && !pagesOnly);
+  const unavailable = missingCompletionFields(outcome?.book ?? book).filter((field) =>
+    (!pagesOnly || field === "pageCount") && (outcome || !assessment.fields.includes(field)));
   const selectedEdition = candidates.find(({ id }) => id === edition);
   const proposedCover = httpsUrl(draft.cover ?? "");
   const state = outcome ? outcomeLabels[outcome.status]
@@ -147,7 +150,7 @@ function PreviewRow({ row, overwrite, onEdit, onEdition, onRetry }: { row: Previ
         : unavailable.length ? "Sin datos nuevos" : "Sin cambios";
   const issues = [...row.warnings, ...(outcome?.errors ?? assessment.issues)];
   const links = purchaseLinks(book);
-  const sources = Object.entries(row.fieldSources ?? {});
+  const sources = Object.entries(row.fieldSources ?? {}).filter(([field]) => !pagesOnly || field === "pageCount");
   return (
     <li className="admin-import-row">
       <details className="admin-completion-row">
@@ -158,37 +161,37 @@ function PreviewRow({ row, overwrite, onEdit, onEdition, onRetry }: { row: Previ
         {book.isbn && <p className="admin-help">ISBN del catálogo: {book.isbn}</p>}
         {row.decision && <p className="admin-help">{row.decision}</p>}
         {row.pendingReview && <p className="admin-help">No hay una coincidencia inequívoca. Compara las opciones o introduce los datos a mano.</p>}
-        {row.synopsisLanguage && !/^(es|spa|ca|cat)/i.test(row.synopsisLanguage) && <p className="admin-help">La sinopsis encontrada está en {row.synopsisLanguage}: puedes aceptarla o borrarla.</p>}
+        {!pagesOnly && row.synopsisLanguage && !/^(es|spa|ca|cat)/i.test(row.synopsisLanguage) && <p className="admin-help">La sinopsis encontrada está en {row.synopsisLanguage}: puedes aceptarla o borrarla.</p>}
         {row.otherEdition && <p className="admin-help">Los datos proceden de otra edición u obra; revisa la ficha antes de guardar.</p>}
         {candidates.length > 0 && <div className="admin-fields admin-import-edit">
           <label>Edición propuesta
             <select value={edition} disabled={!!outcome} onChange={(event) => onEdition(event.target.value)}>
               <option value="" disabled>Elige una edición</option>
-              <option value={manual}>Solo datos manuales y enlaces</option>
+              <option value={manual}>{pagesOnly ? "Introducir páginas manualmente" : "Solo datos manuales y enlaces"}</option>
               {candidates.map((entry) => <option key={entry.id} value={entry.id}>
-                {[entry.title, entry.author, entry.language, entry.publisher, entry.publicationYear, entry.isbn && `ISBN ${entry.isbn}`,
+                {[entry.title, entry.author, entry.language, entry.publisher, entry.publicationYear, entry.isbn && `ISBN ${entry.isbn}`, entry.pageCount && `${entry.pageCount} págs.`,
                   entry.confidence !== undefined && `confianza ${entry.confidence}`, entry.otherEdition && "otra edición", entry.source].filter(Boolean).join(" · ")}
               </option>)}
             </select>
           </label>
           {selectedEdition && <p className="admin-help">Comprobar edición en <a href={selectedEdition.url} target="_blank" rel="noreferrer">{selectedEdition.source} ↗</a></p>}
         </div>}
-        <div className="admin-completion-covers">
+        {!pagesOnly && <div className="admin-completion-covers">
           <figure><figcaption>Portada actual</figcaption><BookCover book={book} />{!book.coverImage && <small>Sin imagen guardada</small>}</figure>
           <figure><figcaption>Portada propuesta</figcaption>
             {proposedCover && proposedCover.href === row.automaticCover ? <FoundCover key={proposedCover.href} url={proposedCover.href} />
               : proposedCover ? <a href={proposedCover.href} target="_blank" rel="noreferrer">Abrir imagen ↗</a> : <small>Sin propuesta</small>}
           </figure>
-        </div>
+        </div>}
         {sources.length > 0 && <p className="admin-help">Fuentes: {sources.map(([field, source]) => `${completionLabels[field as keyof typeof completionLabels] ?? field}: ${source}`).join(" · ")}</p>}
-        {links && <p className="admin-help">Comprar: {(["casa_del_libro", "fnac", "amazon"] as const).map((store) =>
+        {!pagesOnly && links && <p className="admin-help">Comprar: {(["casa_del_libro", "fnac", "amazon"] as const).map((store) =>
           <a key={store} className="admin-completion-link" href={links[store]} target="_blank" rel="noreferrer">{completionLabels[store]} ↗ </a>)}</p>}
-        {row.reviewLinks?.goodreads && <p className="admin-help"><a className="admin-completion-link" href={row.reviewLinks.goodreads} target="_blank" rel="noreferrer">Buscar en Goodreads ↗</a> (sin enlace directo verificado)</p>}
+        {!pagesOnly && row.reviewLinks?.goodreads && <p className="admin-help"><a className="admin-completion-link" href={row.reviewLinks.goodreads} target="_blank" rel="noreferrer">Buscar en Goodreads ↗</a> (sin enlace directo verificado)</p>}
         {issues.length > 0 && <ul className="admin-import-errors">{unique(issues).map((issue) => <li key={issue}>{issue}</li>)}</ul>}
         <p className="admin-help">{outcome?.status === "saved" ? "Propuesta revisada" : "Cambios previstos"}: {assessment.fields.map((field) => completionLabels[field]).join(", ") || "ninguno"}.</p>
         {unavailable.length > 0 && <p className="admin-help">{outcome ? "Sigue faltando" : "Sin datos propuestos"}: {unavailable.map((field) => completionLabels[field]).join(", ")}.</p>}
         <div className="admin-fields admin-import-fields">
-          {completionFields.map((field) => {
+          {(pagesOnly ? ["pageCount"] as const : completionFields).map((field) => {
             const current = currentCompletionValue(book, field);
             const value = draft[field] ?? "";
             const canMoveSource = field === "ratingSourceUrl" && assessment.patch.rating !== undefined && movableGoodreadsSource(book);
@@ -233,6 +236,8 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
 
   const withMissing = books.map((book) => ({ book, missing: missingCompletionFields(book) }));
   const incomplete = withMissing.filter(({ missing }) => missing.length > 0);
+  const pagesOnly = filter === "pageCount";
+  const selectable = pagesOnly ? withMissing.filter(({ missing }) => missing.includes("pageCount")) : withMissing;
   const terms = normalizeCompletionText(search).split(" ").filter(Boolean);
   const visible = withMissing.filter(({ book, missing }) => {
     const text = normalizeCompletionText(`${book.title} ${book.author} ${book.isbn ?? ""}`);
@@ -243,7 +248,7 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
   const validQuantity = Number.isInteger(quantity) && quantity >= 1 && quantity <= visible.length;
   const pendingRows = rows.filter((row) => !row.outcome);
   const includedRows = pendingRows.filter((row) => row.include);
-  const assessedRows = includedRows.filter((row) => !row.pendingReview).map((row) => ({ row, assessment: assessCompletion(row.book, row.draft, overwrite) }));
+  const assessedRows = includedRows.filter((row) => !row.pendingReview).map((row) => ({ row, assessment: assessCompletion(row.book, row.draft, overwrite && !row.pagesOnly) }));
   const readyRows = assessedRows.filter(({ assessment }) => !assessment.issues.length);
   const applicableRows = readyRows.map(({ row }) => row);
   const hasChanges = readyRows.some(({ assessment }) => assessment.fields.length > 0);
@@ -264,7 +269,7 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
 
   async function searchSelected() {
     if (request.current || (rows.length && !outcomes && !window.confirm("¿Sustituir la vista previa y sus correcciones?"))) return;
-    const targets = books.filter(({ id }) => selected.has(id));
+    const targets = selectable.map(({ book }) => book).filter(({ id }) => selected.has(id));
     if (!targets.length) return;
     const controller = new AbortController();
     request.current = controller;
@@ -277,7 +282,7 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
       for (let index = 0; index < targets.length; index += batchSize) {
         if (controller.signal.aborted) break;
         const batch = targets.slice(index, index + batchSize);
-        const completed = await Promise.all(batch.map((book) => previewBook(book, overwrite, token, controller.signal)));
+        const completed = await Promise.all(batch.map((book) => previewBook(book, overwrite && !pagesOnly, token, controller.signal, { pagesOnly })));
         if (completed.length) {
           setRows((current) => [...current, ...completed.filter((row) => !controller.signal.aborted || row.lookup !== "error")]);
         }
@@ -295,7 +300,7 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
     request.current = controller;
     setActivity({ label: "Reconsultando", done: 0, total: 1 });
     try {
-      const updated = await previewBook(row.book, overwrite, token, controller.signal, { wide: true, refresh: true });
+      const updated = await previewBook(row.book, overwrite && !row.pagesOnly, token, controller.signal, { wide: true, refresh: true, pagesOnly: row.pagesOnly });
       editRow(row.book.id, { ...updated, include: row.include, outcome: undefined });
     } catch (error) { editRow(row.book.id, { warnings: unique([...row.warnings, message(error)]) }); }
     finally { request.current = null; setActivity(undefined); }
@@ -319,7 +324,7 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
     setActivity({ label: "Procesados", done: 0, total });
     setNotice("");
     try {
-      const results = await applyCompletionBatch(applicableRows, overwrite, {
+      const results = await applyCompletionBatch(applicableRows, overwrite && !applicableRows.some((row) => row.pagesOnly), {
         signal: controller.signal,
         download: (target, coverId) => {
           if (typeof target !== "string") return copyCoverCandidates(target, token);
@@ -349,7 +354,7 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  const selectedCount = books.filter(({ id }) => selected.has(id)).length;
+  const selectedCount = selectable.filter(({ book }) => selected.has(book.id)).length;
   return (
     <details className="admin-panel admin-import admin-completion">
       <summary>Completar libros automáticamente</summary>
@@ -363,10 +368,11 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
           </label>
           <label>Buscar en el catálogo<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Título, autoría o ISBN" /></label>
         </div>
+        {pagesOnly && <p className="admin-help">Este lote solo propone y guarda el número de páginas. Comprueba que corresponda a la edición del libro.</p>}
         <div className="admin-import-actions">
-          <SelectAllCheckbox label="Seleccionar todos los libros" total={books.length} selected={selectedCount}
-            onChange={(checked) => setSelected(new Set(checked ? books.map(({ id }) => id) : []))} />
-          <button type="button" className="text-action" onClick={() => setSelected(new Set(incomplete.map(({ book }) => book.id)))}>Seleccionar incompletos</button>
+          <SelectAllCheckbox label={pagesOnly ? "Seleccionar todos los libros sin páginas" : "Seleccionar todos los libros"} total={selectable.length} selected={selectedCount}
+            onChange={(checked) => setSelected(new Set(checked ? selectable.map(({ book }) => book.id) : []))} />
+          {!pagesOnly && <button type="button" className="text-action" onClick={() => setSelected(new Set(incomplete.map(({ book }) => book.id)))}>Seleccionar incompletos</button>}
           <button type="button" className="text-action" onClick={() => setSelected(new Set(visible.map(({ book }) => book.id)))}>Seleccionar filtrados</button>
           <button type="button" className="text-action" onClick={() => setSelected(new Set())}>Limpiar selección</button>
         </div>
@@ -387,19 +393,19 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
             ? `Elige un número del 1 al ${visible.length}. Se seleccionarán los primeros libros de la lista filtrada.`
             : "No hay libros disponibles con los filtros actuales."}</p>
         </form>
-        <p className="admin-help" role="status">{selectedCount} seleccionados en todo el catálogo · {visible.length} visibles</p>
+        <p className="admin-help" role="status">{selectedCount} seleccionados {pagesOnly ? "sin páginas" : "en todo el catálogo"} · {visible.length} visibles</p>
         {visible.length ? <ul className="admin-completion-selection" aria-label="Libros para buscar">
           {visible.map(({ book, missing }) => <li key={book.id}><label className="admin-checkbox">
             <input type="checkbox" checked={selected.has(book.id)} onChange={(event) => selectBook(book.id, event.target.checked)} />
             <span>{book.title} · {book.author} <small>{missing.length ? `(${missing.length} pendientes)` : "(completo)"}</small></span>
           </label></li>)}
         </ul> : <p>No hay libros que coincidan con el filtro.</p>}
-        <label className="admin-checkbox">
+        {!pagesOnly && <label className="admin-checkbox">
           <input type="checkbox" checked={overwrite} onChange={(event) => {
             if (rows.length && !window.confirm("Cambiar esta opción descarta la vista previa. ¿Continuar?")) return;
             setOverwrite(event.target.checked); setRows([]); setOutcomes(undefined); setNotice("");
           }} /> Permitir reemplazar campos que ya tienen datos en este lote
-        </label>
+        </label>}
         <button type="button" className="primary-button" disabled={!selectedCount} onClick={() => void searchSelected()}>Buscar información</button>
       </fieldset>
       {activity && <div className="admin-completion-progress">
@@ -410,7 +416,8 @@ export function AdminBookCompletion({ books, token, onSaved }: { books: readonly
       {notice && <p className="admin-import-status" role="status">{notice}</p>}
       {!!rows.length && <section className="admin-completion-preview" aria-labelledby="admin-completion-heading">
         <h2 id="admin-completion-heading" tabIndex={-1} ref={previewHeading}>Vista previa de la actualización</h2>
-        <p className="admin-help">Abre cada fila para revisar sus datos, fuentes y enlaces. Si falta algún dato, se guardarán los demás cambios disponibles.</p>
+        <p className="admin-help">{rows[0].pagesOnly ? "Abre cada fila para comprobar la edición y revisar o introducir el número de páginas."
+          : "Abre cada fila para revisar sus datos, fuentes y enlaces. Si falta algún dato, se guardarán los demás cambios disponibles."}</p>
         {reviewCount > 0 && <p className="admin-help" role="status">{reviewCount === 1 ? "1 libro quedará pendiente" : `${reviewCount} libros quedarán pendientes`} por una edición dudosa o un campo no válido. Puedes guardar los que estén listos y corregir los pendientes después.</p>}
         {applicableRows.length > 0 && !hasChanges && <p className="admin-help" role="status">No hay datos nuevos que guardar para los libros listos. Puedes abrir una ficha e introducir los datos manualmente.</p>}
         <fieldset disabled={!!activity}>
