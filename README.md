@@ -28,6 +28,10 @@ Para quitar una ficha del catálogo compartido, selecciona el libro, pulsa **Eli
 
 Desde el icono de perfil de la cabecera puedes crear una cuenta o iniciar sesión. Tras registrarte, confirma tu correo antes de entrar. Si olvidas tu contraseña, solicita un código desde **¿Olvidaste tu contraseña?**. La cuenta de lector no da acceso a editar el catálogo. Consulta la [guía de autenticación](documentación/2026-12-16-autenticacion.md) para configurar los correos de confirmación y recuperación.
 
+## Administrar usuarios registrados
+
+En **Admin → Usuarios** (`/admin/usuarios`) puedes consultar las cuentas, su fecha de registro y su último inicio de sesión, y eliminar cuentas lectoras tras confirmar. Para habilitar la sección en local o en Vercel, sigue la [guía del registro de usuarios](documentación/2026-12-22-registro-usuarios-admin.md).
+
 ## Comprobaciones
 
 | Comando | Uso |

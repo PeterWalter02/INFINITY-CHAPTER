@@ -9,7 +9,16 @@
 .admin-section-tabs { display: inline-flex; flex-wrap: wrap; gap: 5px; margin-block-end: 18px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--paper); }
 .admin-section-tab { justify-content: center; padding-inline: clamp(12px, 3vw, 22px); border-radius: var(--radius-sm); }
 .admin-section-tab:hover { background: var(--sage); text-decoration: none; }
-.admin-section-tab[aria-selected="true"] { background: var(--forest); color: var(--surface); }
+.admin-section-tab:is([aria-selected="true"], [aria-current="page"]) { background: var(--forest); color: var(--surface); }
+.admin-navigation { display: flex; width: fit-content; }
+.admin-users-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.admin-users-table { width: 100%; min-width: 37rem; border-collapse: collapse; background: var(--paper); text-align: start; font-size: .88rem; }
+.admin-users-table th, .admin-users-table td { padding: 8px 12px; border-block-end: 1px solid var(--line); text-align: start; overflow-wrap: anywhere; }
+.admin-users-table thead { background: var(--sage); color: var(--forest); }
+.admin-users-table tbody tr:last-child > * { border-block-end: 0; }
+.admin-users-table tbody th { max-width: 20rem; font-weight: 400; }
+.admin-users-table tbody th :is(span, small) { display: block; color: var(--muted); }
+.admin-users-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 18px; margin-block-start: 10px; font-size: .85rem; }
 .admin-workspace:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.8fr); gap: clamp(13px, 2vw, 24px); align-items: start; }
 .admin-workspace > .admin-error { grid-column: 1 / -1; margin: 0; }
 .admin-panel { min-width: 0; padding: clamp(14px, 2.2vw, 28px); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface) url("/lecturas/papel.svg"); }
