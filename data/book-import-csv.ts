@@ -2,8 +2,10 @@ import { importFieldKeys, importFields, maxImportRows, normalizeImportLabel, typ
 
 const aliases: Partial<Record<string, ImportField>> = {
   author: "author", autor: "author", autores: "author", title: "title", genre: "genre",
-  publisher: "publisher", year: "publicationYear", ano: "publicationYear", "ano de publicacion": "publicationYear",
-  pages: "pageCount", "numero de paginas": "pageCount", language: "language", synopsis: "synopsis",
+  additional_genres: "additionalGenres", publisher: "publisher", year: "publicationYear", publication_year: "publicationYear",
+  ano: "publicationYear", "ano de publicacion": "publicationYear", pages: "pageCount", page_count: "pageCount",
+  "numero de paginas": "pageCount", language: "language", synopsis: "synopsis", enlaces_lectura: "readingLinks",
+  destacados: "featured", destacado: "featured", color: "tone",
 };
 
 function detectDelimiter(text: string) {
