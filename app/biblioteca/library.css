@@ -18,4 +18,20 @@
 .library-book-actions label { display: grid; gap: 4px; color: var(--muted); font-size: .78rem; font-weight: 750; }
 .library-book-actions select { min-height: 44px; padding-inline: 7px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink); font-size: .88rem; }
 .library-remove { color: var(--rose-ink); }
-.library-main :is(button, select):disabled { opacity: .63; cursor: default; }
+.library-main :is(button, select, textarea):disabled { opacity: .63; cursor: default; }
+.library-review { grid-column: 2; margin-block-start: 10px; padding-block-start: 10px; border-block-start: 1px solid var(--line); }
+.library-rating { margin: 0; padding: 0; border: 0; }
+.library-rating legend { margin-block-end: 4px; color: var(--muted); font-size: .78rem; font-weight: 750; }
+.library-stars { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; }
+.library-star { position: relative; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-sm); color: color-mix(in srgb, var(--gold) 38%, var(--muted)); }
+.library-star.is-active { color: var(--gold); }
+.library-star:hover:not(:has(input:disabled)) { background: var(--sand); }
+.library-star input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.library-star:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.library-star svg { width: 22px; height: 22px; }
+.library-rating-clear { font-size: .75rem; }
+.library-review-label { display: grid; gap: 4px; margin-block-start: 8px; color: var(--muted); font-size: .78rem; font-weight: 750; }
+.library-review-label textarea { width: 100%; min-height: 76px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink); font: inherit; font-size: .86rem; font-weight: 400; resize: vertical; }
+.library-review-actions { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-block-start: 8px; }
+.library-review-actions .text-action { font-size: .78rem; }
+.library-review .account-message { margin-block: 8px 0; padding: 7px 9px; font-size: .78rem; }

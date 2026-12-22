@@ -2,9 +2,16 @@ import { supabase } from "./supabase-catalog";
 
 export const readingShelves = { "to-read": "Para leer", reading: "Leyendo", read: "Leídos" } as const;
 export type ReadingStatus = keyof typeof readingShelves;
-export type LibraryEntry = { book_id: string; status: ReadingStatus };
+export type LibraryEntry = {
+  book_id: string;
+  status: ReadingStatus;
+  rating: number | null;
+  review: string | null;
+  reviewed_at: string | null;
+};
+export type ReviewInput = { rating: number | null; review: string | null };
 
-const columns = "book_id,status";
+const columns = "book_id,status,rating,review,reviewed_at";
 
 function library() {
   if (!supabase) throw new Error("La conexión con Supabase todavía no está configurada.");
@@ -58,4 +65,26 @@ export async function moveLibraryEntry(userId: string, bookId: string, status: R
 export async function removeLibraryEntry(userId: string, bookId: string) {
   const { error } = await library().delete().eq("user_id", userId).eq("book_id", bookId);
   if (error) throw libraryError(error, "No se pudo quitar el libro. Inténtalo de nuevo.");
+}
+
+export function validateReview(input: ReviewInput): string | null {
+  if (input.rating !== null && (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5)) {
+    return "La puntuación debe estar entre 1 y 5 estrellas.";
+  }
+  if ((input.review?.trim().length ?? 0) > 2000) {
+    return "La reseña no puede superar los 2000 caracteres.";
+  }
+  return null;
+}
+
+export async function saveLibraryReview(userId: string, bookId: string, input: ReviewInput): Promise<LibraryEntry> {
+  const validationError = validateReview(input);
+  if (validationError) throw new Error(validationError);
+  const review = input.review?.trim() || null;
+  const { data, error } = await library().update({ rating: input.rating, review })
+    .eq("user_id", userId).eq("book_id", bookId).eq("status", "read")
+    .select(columns).maybeSingle();
+  if (error) throw libraryError(error, "No se pudo guardar tu reseña. Inténtalo de nuevo.");
+  if (!data) throw new Error("Mueve el libro a Leídos antes de puntuarlo o reseñarlo.");
+  return data;
 }

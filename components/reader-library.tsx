@@ -7,6 +7,7 @@ import { listLibrary, moveLibraryEntry, readingShelves, removeLibraryEntry, type
 import { supabase } from "../data/supabase-catalog";
 import { AccountForm } from "./account-form";
 import { useAuth } from "./auth-provider";
+import { BookReviewEditor } from "./book-review-editor";
 import { BookCover } from "./book-cover";
 import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
@@ -41,6 +42,9 @@ function Bookshelves({ userId }: { userId: string }) {
 
   async function changeEntry(entry: LibraryEntry, title: string, destination?: ReadingStatus) {
     if (busy || destination === entry.status) return;
+    if (destination && destination !== "read" && entry.status === "read"
+      && (entry.rating !== null || entry.review !== null)
+      && !window.confirm(`«${title}» tiene tu puntuación o reseña. Al moverlo a ${readingShelves[destination]} se borrarán. ¿Continuar?`)) return;
     setBusy(entry.book_id);
     setActionError("");
     setNotice("");
@@ -123,6 +127,10 @@ function Bookshelves({ userId }: { userId: string }) {
                         onClick={() => void changeEntry(entry, book?.title ?? "Libro no disponible")}>Quitar</button>
                     </div>
                   </div>
+                  {entry.status === "read" && (
+                    <BookReviewEditor userId={userId} entry={entry} title={book?.title ?? "Libro no disponible"}
+                      onSaved={(saved) => setEntries((current) => current?.map((row) => row.book_id === saved.book_id ? saved : row))} />
+                  )}
                 </li>
               ))}
             </ul>
