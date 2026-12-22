@@ -122,6 +122,7 @@ async function findResults(query: SearchQuery, signal?: AbortSignal): Promise<Bo
         subtitle: text(edition.subtitle, 140) ?? text(work.subtitle, 140),
         publisher: text(list(edition.publisher)[0], 200),
         publicationYear: year(list(edition.publish_date)[0]) ?? (!editionId ? year(work.first_publish_year) : undefined),
+        pageCount: editionId ? positiveInt(edition.number_of_pages, 1000000) : undefined,
         firstPublished: year(work.first_publish_year),
         language,
         coverId,
@@ -136,6 +137,7 @@ function toEdition(result: BookLookupResult, query: SearchQuery): CompletionEdit
   const sources = {
     ...(result.publisher ? { publisher: source } : {}),
     ...(result.publicationYear ? { publicationYear: source } : {}),
+    ...(result.pageCount ? { pageCount: source } : {}),
     ...(result.language ? { language: source } : {}),
     ...(result.coverId ? { cover: source } : {}),
   };
@@ -161,12 +163,19 @@ export async function searchOpenLibrary(query: SearchQuery, signal?: AbortSignal
       const edition = record(raw);
       const editionId = key(edition.key, "books");
       const title = text(edition.title, 140);
-      if (!editionId || !title || byId.has(editionId)) continue;
+      if (!editionId || !title) continue;
+      const pageCount = positiveInt(edition.number_of_pages, 1000000);
+      const previous = byId.get(editionId);
+      if (previous) {
+        if (previous.pageCount === undefined && pageCount !== undefined) byId.set(editionId, { ...previous, pageCount });
+        continue;
+      }
       byId.set(editionId, {
         workId: closest.workId, editionId, title, author: closest.author,
         subtitle: text(edition.subtitle, 140),
         publisher: text(list(edition.publishers)[0], 200),
         publicationYear: year(edition.publish_date),
+        pageCount,
         language: text(record(list(edition.languages)[0]).key?.toString().replace(/^\/languages\//, ""), 60),
         coverId: list(edition.covers).map((value) => positiveInt(value)).find(Boolean),
       });
