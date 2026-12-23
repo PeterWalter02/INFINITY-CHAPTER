@@ -12,7 +12,7 @@
 }
 .releases-intro h1 {
   font: 500 clamp(2.35rem, 6vw, 5.3rem)/.99 var(--font-editorial);
-  letter-spacing: -.05em;
+  letter-spacing: -.03em;
   overflow-wrap: anywhere;
 }
 .releases-intro h1 em { color: var(--forest); }
