@@ -38,7 +38,7 @@ Inicia sesión y guarda un libro desde su ficha. En **Mi biblioteca** puedes org
 
 ## Novedades editoriales
 
-En **Novedades** (`/novedades`) puedes consultar lanzamientos recientes en español por mes, con su género principal, subgénero cuando corresponda y un enlace al detalle del libro. Consulta la [guía de actualización de la selección](documentación/2026-12-23-novedades-editoriales.md).
+En **Novedades** (`/novedades`) puedes consultar lanzamientos recientes en español y abrir sus fichas. Para editar la selección, abre **Admin → Libros** y guarda la **Fecha para Novedades** en la ficha. Consulta la [guía de activación en Supabase](documentación/2026-12-23-novedades-editoriales.md).
 
 ## Comprobaciones
 

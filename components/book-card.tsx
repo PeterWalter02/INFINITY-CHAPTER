@@ -11,7 +11,7 @@ export function BookCard({ book, genres }: { book: CatalogBook; genres?: readonl
       <Link className="book-card-link" href={bookHref(book.id)}>
         <BookCover book={book} />
         <div className="book-meta">
-          <span className="book-genre">{genre.name}</span>
+          <span className="book-genre">{genre.name}{book.subgenre && ` · ${book.subgenre}`}</span>
           {book.rating !== undefined && (
             <span className="book-rating"><Icon name="star" />
               <span className="sr-only">Puntuación: </span>{ratingFormat.format(book.rating)}<span className="sr-only"> de 5</span>

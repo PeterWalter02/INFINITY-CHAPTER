@@ -24,7 +24,7 @@ export function CatalogExplorer() {
   const visibleBooks = books.filter((book) => {
     if (!filtering && !allBooks) return book.featured;
     if (activeGenre && !hasBookGenre(book, activeGenre.id)) return false;
-    const text = normalize(`${book.title} ${book.author}`);
+    const text = normalize(`${book.title} ${book.author} ${book.subgenre ?? ""}`);
     return terms.every((term) => text.includes(term));
   });
   const resultLabel = `${visibleBooks.length} ${visibleBooks.length === 1 ? "libro" : "libros"}`;
@@ -53,9 +53,9 @@ export function CatalogExplorer() {
           <form className="search-form" role="search" aria-labelledby="search-heading" onSubmit={showResults}>
             <div className="search-field">
               <Icon name="search" />
-              <label className="sr-only" htmlFor="buscar-libros">Título o autoría</label>
+              <label className="sr-only" htmlFor="buscar-libros">Título, autoría o subgénero</label>
               <input id="buscar-libros" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-                placeholder="Título o autoría…" autoComplete="off" />
+                placeholder="Título, autoría o subgénero…" autoComplete="off" />
               <button type="submit" className="search-submit">Buscar <Icon name="arrow" /></button>
             </div>
             {terms.length > 0 && status === "ready" && <p className="search-feedback">{resultLabel} en el catálogo. <a href="#destacados">Ir a resultados</a></p>}
@@ -118,7 +118,7 @@ export function CatalogExplorer() {
           <div className="empty-results">
             <Icon name="search" />
             <h3>{filtering ? "No encontramos libros con esos filtros" : allBooks ? "Todavía no hay libros en el catálogo" : "Todavía no hay libros destacados"}</h3>
-            {filtering && <p>Prueba con otro título, otra autoría o desactiva el filtro de género.</p>}
+            {filtering && <p>Prueba con otro título, autoría o subgénero, o desactiva el filtro de género.</p>}
           </div>
           )}
         </>}

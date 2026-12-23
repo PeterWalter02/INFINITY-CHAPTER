@@ -121,6 +121,8 @@ export type CatalogBook = {
   isbn?: string;
   publisher?: string;
   publicationYear?: number;
+  releaseDate?: string | null;
+  subgenre?: string | null;
   pageCount?: number;
   language?: string;
   rating?: number;
