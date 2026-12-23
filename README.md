@@ -38,7 +38,7 @@ Inicia sesión y guarda un libro desde su ficha. En **Mi biblioteca** puedes org
 
 ## Novedades editoriales
 
-En **Novedades** (`/novedades`) puedes consultar lanzamientos recientes en español por mes, con su género y la ficha donde se verificó la fecha. Consulta la [guía de actualización de la selección](documentación/2026-12-23-novedades-editoriales.md).
+En **Novedades** (`/novedades`) puedes consultar lanzamientos recientes en español por mes, con su género principal, subgénero cuando corresponda y un enlace al detalle del libro. Consulta la [guía de actualización de la selección](documentación/2026-12-23-novedades-editoriales.md).
 
 ## Comprobaciones
 

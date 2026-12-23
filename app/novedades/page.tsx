@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Footer } from "../../components/footer";
 import { Header } from "../../components/header";
 import { Icon } from "../../components/icon";
-import { editorialReleases, releaseGenres, type EditorialRelease } from "../../data/editorial-releases";
+import { bookHref, getGenre } from "../../data/catalog";
+import { editorialReleases, formatReleaseDate, type EditorialRelease } from "../../data/editorial-releases";
 import "./releases.css";
 
 export const metadata: Metadata = {
   title: "Novedades editoriales · INFINITY-CHAPTER",
-  description: "Descubre lanzamientos recientes en español de distintos géneros, con su fecha de publicación y enlaces a las fichas originales.",
+  description: "Descubre lanzamientos recientes en español de distintos géneros, con su fecha de publicación y enlaces a sus fichas de libro.",
 };
 
 const monthFormat = new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric", timeZone: "UTC" });
-const dateFormat = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 const releasesByMonth = Object.entries(Object.groupBy(
   editorialReleases.toSorted((a, b) => b.publishedOn.localeCompare(a.publishedOn)),
@@ -24,18 +25,18 @@ function monthLabel(month: string) {
 }
 
 function ReleaseCard({ release }: { release: EditorialRelease }) {
-  const genre = releaseGenres[release.genre];
+  const genre = getGenre(release.genre);
   return (
     <article className={`release-card tone--${genre.tone}`}>
       <div className="release-card-mark" aria-hidden="true"><Icon name={genre.icon} /></div>
       <div className="release-card-body">
-        <p className="release-card-genre">{genre.label}</p>
+        <p className="release-card-genre">{genre.name}{release.subgenre && <span> · {release.subgenre}</span>}</p>
         <h3>{release.title}</h3>
         <p className="release-card-author">{release.author}</p>
-        <time dateTime={release.publishedOn}>{dateFormat.format(new Date(release.publishedOn))}</time>
-        <a className="release-source" href={release.source.url} aria-label={`Ver ficha de ${release.title} en ${release.source.name}`}>
-          Ver ficha <Icon name="northEast" />
-        </a>
+        <time dateTime={release.publishedOn}>{formatReleaseDate(release.publishedOn)}</time>
+        <Link className="release-link" href={bookHref(release.id)} aria-label={`Ver ficha de ${release.title}`}>
+          Ver ficha <Icon name="arrow" />
+        </Link>
       </div>
     </article>
   );
@@ -68,11 +69,11 @@ export default function ReleasesPage() {
           <section className="releases-month" key={month} aria-labelledby={`publicados-${month}`}>
             <h2 id={`publicados-${month}`} className="section-title" tabIndex={-1}>{monthLabel(month)}</h2>
             <ul className="releases-grid">
-              {releases?.map((release) => <li key={release.source.url}><ReleaseCard release={release} /></li>)}
+              {releases?.map((release) => <li key={release.id}><ReleaseCard release={release} /></li>)}
             </ul>
           </section>
         ))}
-        <p className="releases-note">Las fechas corresponden a ediciones publicadas en España. Cada ficha enlaza a la fuente donde se comprobó su lanzamiento.</p>
+        <p className="releases-note">Las fechas corresponden a ediciones publicadas en España.</p>
       </main>
       <Footer onHomePage={false} />
     </div>

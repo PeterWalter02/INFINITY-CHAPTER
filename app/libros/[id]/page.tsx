@@ -7,7 +7,8 @@ import { BookGenres } from "../../../components/book-genres";
 import { EditBookLink } from "../../../components/edit-book-link";
 import { Icon } from "../../../components/icon";
 import { SaveToLibrary } from "../../../components/save-to-library";
-import { bookGenreIds, bookGoodreadsLink, bookHref, httpsUrl, ratingFormat, readingStoreKeys, readingStores, readingUrl } from "../../../data/catalog";
+import { bookGenreIds, bookGoodreadsLink, bookHref, genres as catalogGenres, getGenre, httpsUrl, ratingFormat, readingStoreKeys, readingStores, readingUrl, type CatalogBook } from "../../../data/catalog";
+import { editorialReleases, formatReleaseDate, type EditorialRelease } from "../../../data/editorial-releases";
 import { findGenres, findPublicBook } from "../../../data/supabase-catalog";
 
 export const dynamic = "force-dynamic";
@@ -23,14 +24,44 @@ const loadBook = cache(async (id: string) => {
   }
 });
 
+function EditorialBookDetail({ release }: { release: EditorialRelease }) {
+  const book: CatalogBook = { ...release, tone: getGenre(release.genre).defaultCoverTone };
+  return (
+    <>
+      <div className="book-detail-actions">
+        <Link href="/novedades" className="text-action"><Icon name="left" /> Volver a Novedades</Link>
+      </div>
+      <article className="book-detail-grid">
+        <div className="book-detail-cover"><BookCover book={book} /></div>
+        <div className="book-detail-copy">
+          <BookGenres book={book} genres={catalogGenres} />
+          {release.subgenre && <p className="book-detail-edition">Subgénero: {release.subgenre}</p>}
+          <h1 className="section-title">{release.title}</h1>
+          <p className="book-detail-author">{release.author}</p>
+          <p className="book-detail-edition">Fecha de publicación: <time dateTime={release.publishedOn}>{formatReleaseDate(release.publishedOn)}</time></p>
+          <section className="book-detail-section" aria-labelledby="synopsis-heading">
+            <h2 id="synopsis-heading">Sinopsis</h2>
+            <p className="book-detail-synopsis">{release.synopsis}</p>
+          </section>
+        </div>
+      </article>
+    </>
+  );
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { book } = await loadBook((await params).id);
+  const { id } = await params;
+  const release = editorialReleases.find((item) => item.id === id);
+  if (release) return { title: `${release.title} · INFINITY-CHAPTER`, description: release.synopsis };
+  const { book } = await loadBook(id);
   return book ? { title: `${book.title} · INFINITY-CHAPTER`, description: book.synopsis ?? `${book.title}, de ${book.author}.` }
     : { title: "Ficha de libro · INFINITY-CHAPTER", robots: { index: false, follow: true } };
 }
 
 export default async function BookPage({ params }: Props) {
   const { id } = await params;
+  const release = editorialReleases.find((item) => item.id === id);
+  if (release) return <EditorialBookDetail release={release} />;
   const { book, genres, unavailable } = await loadBook(id);
   if (unavailable) {
     return (
