@@ -10,7 +10,8 @@ const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.en
 export const supabase = url && publicKey ? createClient(url, publicKey) : null;
 
 const coverBucket = "book-covers";
-const bookColumns = "id,title,author,genre,tone,rating,featured,cover_image,editorial_key,synopsis,rating_source_url,reading_links,isbn,publisher,publication_year,page_count,language,book_genres(genre_id)";
+// Select the public row so pre-migration deployments omit the new nullable fields.
+const bookColumns = "*,book_genres(genre_id)";
 const genreColumns = "id,name,icon,tone,default_cover_tone";
 const pageSize = 100;
 
@@ -34,6 +35,8 @@ type BookRow = Pick<CatalogBook, "id" | "title" | "author" | "genre" | "tone"> &
   isbn?: string | null;
   publisher?: string | null;
   publication_year?: number | null;
+  release_date?: string | null;
+  subgenre?: string | null;
   page_count?: number | null;
   language?: string | null;
   book_genres: { genre_id: string }[];
@@ -48,6 +51,8 @@ function toBook(row: BookRow): CatalogBook {
     isbn: isbn ?? undefined,
     publisher: publisher ?? undefined,
     publicationYear: publication_year ?? undefined,
+    releaseDate: row.release_date ?? undefined,
+    subgenre: row.subgenre ?? undefined,
     pageCount: page_count ?? undefined,
     language: language ?? undefined,
     rating: rating ?? undefined,
@@ -141,6 +146,30 @@ export async function findPublicBook(id: string) {
   return data ? toBook(data) : null;
 }
 
+function missingReleaseFields(error: { code: string; message: string }) {
+  return error.code === "42703" && error.message.includes("release_date");
+}
+
+// `undefined` means the previous schema is still in use, not an empty selection.
+export async function listReleaseBooks(today: string) {
+  if (!supabase) return;
+  const { data, error } = await supabase.from("books").select(bookColumns)
+    .not("release_date", "is", null).lte("release_date", today)
+    .order("release_date", { ascending: false }).order("id").limit(20).abortSignal(AbortSignal.timeout(6000));
+  if (error && missingReleaseFields(error)) return;
+  if (error) throw error;
+  return data.map((row) => toBook(row as BookRow));
+}
+
+export async function findReleaseBookId(editorialKey: string, isbn: string): Promise<string | null | undefined> {
+  if (!supabase) return;
+  const { data, error } = await supabase.from("books").select("id,editorial_key,release_date")
+    .or(`editorial_key.eq.${editorialKey},isbn.eq.${isbn}`).limit(2).abortSignal(AbortSignal.timeout(6000));
+  if (error && missingReleaseFields(error)) return;
+  if (error) throw error;
+  return (data.find((row) => row.editorial_key === editorialKey) ?? data[0])?.id ?? null;
+}
+
 export class DuplicateBookIsbnError extends Error {
   readonly book: CatalogBook;
   constructor(book: CatalogBook) {
@@ -178,6 +207,13 @@ export async function persistBook(book: CatalogBook, cover: BookCoverUpload, rem
   if (rawIsbn && !isbn) throw new Error("Introduce un ISBN-10 o ISBN-13 válido, o deja el campo vacío.");
   const publisher = book.publisher?.trim();
   const language = book.language?.trim();
+  const subgenre = book.subgenre?.trim();
+  const releaseDate = book.releaseDate;
+  if (subgenre && subgenre.length > 60) throw new Error("El subgénero no puede superar los 60 caracteres.");
+  if (releaseDate && (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(releaseDate) ||
+    !Number.isFinite(Date.parse(releaseDate)) || new Date(releaseDate).toISOString().slice(0, 10) !== releaseDate)) {
+    throw new Error("Elige una fecha de publicación válida para Novedades.");
+  }
   if (publisher && publisher.length > 200) throw new Error("La editorial no puede superar los 200 caracteres.");
   if (language && language.length > 60) throw new Error("El idioma no puede superar los 60 caracteres.");
   if (book.publicationYear !== undefined && (!Number.isInteger(book.publicationYear) || book.publicationYear < 1 || book.publicationYear > 9999)) {
@@ -222,11 +258,14 @@ export async function persistBook(book: CatalogBook, cover: BookCoverUpload, rem
     rating: book.rating ?? null,
     rating_source_url: source || null,
     reading_links: links,
+    ...(book.releaseDate !== undefined ? { release_date: releaseDate || null } : {}),
+    ...(book.subgenre !== undefined ? { subgenre: subgenre || null } : {}),
     // Saving other fields must not undo a cover added while the editor was open.
     ...(!book.id || coverFile || removeCover ? { cover_image: coverPath } : {}),
   };
   const requestedGenres = book.additionalGenreIds === undefined ? null : additionalGenreIds(book.genre, book.additionalGenreIds);
-  let { data, error } = await db.rpc("save_catalog_book", {
+  const saveRelease = book.releaseDate !== undefined || book.subgenre !== undefined;
+  let { data, error } = await db.rpc(saveRelease ? "save_catalog_release" : "save_catalog_book", {
     p_id: id,
     p_is_new: !book.id,
     p_values: values,
@@ -234,6 +273,7 @@ export async function persistBook(book: CatalogBook, cover: BookCoverUpload, rem
   });
   // Keep normal catalog edits working during rollout, without dropping any requested association changes.
   if (error?.code === "PGRST202") {
+    if (saveRelease) throw new Error("Para guardar la fecha de Novedades o el subgénero, aplica primero la migración de Novedades en Supabase.");
     if (requestedGenres !== null && (book.id || requestedGenres.length > 0)) {
       throw new Error("Para guardar géneros adicionales, aplica primero la migración de géneros múltiples en Supabase.");
     }

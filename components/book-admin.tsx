@@ -85,7 +85,7 @@ function bookEditor(book: CatalogBook) {
 }
 
 function hasBookChanges({ original, draft, rating }: ReturnType<typeof bookEditor>) {
-  const fields = ["title", "author", "genre", "tone", "synopsis", "ratingSourceUrl", "coverImage", "coverPath", "isbn", "publisher", "publicationYear", "pageCount", "language"] as const;
+  const fields = ["title", "author", "genre", "tone", "synopsis", "ratingSourceUrl", "coverImage", "coverPath", "isbn", "publisher", "publicationYear", "releaseDate", "subgenre", "pageCount", "language"] as const;
   return fields.some((field) => (draft[field] ?? "") !== (original[field] ?? ""))
     || hasAdditionalGenreChanges(original, draft)
     || rating !== (original.rating?.toString() ?? "")
@@ -133,7 +133,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
   const genreCounts = countBooksByGenre(books);
   const listedBooks = books.filter((book) => {
     if (activeGenreFilter && !hasBookGenre(book, activeGenreFilter)) return false;
-    const text = normalizeSearch(`${book.title} ${book.author}`);
+    const text = normalizeSearch(`${book.title} ${book.author} ${book.subgenre ?? ""}`);
     return terms.every((term) => text.includes(term));
   });
   const selectedBook = activeEditor?.original.id ? (books.find((book) => book.id === draft.id) ?? activeEditor.original) : undefined;
@@ -373,7 +373,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
             </div>
             <div className="admin-fields admin-library-filters">
               <div className="admin-field">
-                <label htmlFor="admin-book-search">Buscar por título o autoría</label>
+                <label htmlFor="admin-book-search">Buscar por título, autoría o subgénero</label>
                 <input id="admin-book-search" type="search" value={bookSearch} placeholder="Título o autoría" onChange={(event) => setBookSearch(event.target.value)} />
               </div>
               <div className="admin-field">
@@ -451,6 +451,12 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
                     ))}
                   </div>
                 </fieldset>
+                <div className="admin-field-row">
+                  <label>Subgénero (opcional)<input value={draft.subgenre ?? ""} maxLength={60} placeholder="P. ej., Manga" onChange={(event) => setDraft({ ...draft, subgenre: event.target.value || null })} /></label>
+                  <label>Fecha para Novedades<input type="date" min="1000-01-01" max="9999-12-31" value={draft.releaseDate ?? ""}
+                    aria-describedby="admin-release-help" onChange={(event) => setDraft({ ...draft, releaseDate: event.target.value || null })} /></label>
+                </div>
+                <p className="admin-help" id="admin-release-help">Deja la fecha vacía para no mostrar el libro en Novedades.</p>
                 <div className="admin-field-row">
                   <label>ISBN (opcional)<input value={draft.isbn ?? ""} maxLength={32} placeholder="ISBN-10 o ISBN-13" onChange={(event) => setDraft({ ...draft, isbn: event.target.value })} /></label>
                   <label>Editorial<input value={draft.publisher ?? ""} maxLength={200} onChange={(event) => setDraft({ ...draft, publisher: event.target.value })} /></label>

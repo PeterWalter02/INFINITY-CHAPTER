@@ -1,6 +1,6 @@
 ﻿import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { BookCover } from "../../../components/book-cover";
 import { BookGenres } from "../../../components/book-genres";
@@ -9,7 +9,7 @@ import { Icon } from "../../../components/icon";
 import { SaveToLibrary } from "../../../components/save-to-library";
 import { bookGenreIds, bookGoodreadsLink, bookHref, genres as catalogGenres, getGenre, httpsUrl, ratingFormat, readingStoreKeys, readingStores, readingUrl, type CatalogBook } from "../../../data/catalog";
 import { editorialReleases, formatReleaseDate, type EditorialRelease } from "../../../data/editorial-releases";
-import { findGenres, findPublicBook } from "../../../data/supabase-catalog";
+import { findGenres, findPublicBook, findReleaseBookId } from "../../../data/supabase-catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +61,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function BookPage({ params }: Props) {
   const { id } = await params;
   const release = editorialReleases.find((item) => item.id === id);
-  if (release) return <EditorialBookDetail release={release} />;
+  if (release) {
+    const bookId = await findReleaseBookId(release.id, release.isbn);
+    if (bookId === null) notFound();
+    if (bookId) redirect(bookHref(bookId));
+    return <EditorialBookDetail release={release} />;
+  }
   const { book, genres, unavailable } = await loadBook(id);
   if (unavailable) {
     return (
@@ -74,7 +79,7 @@ export default async function BookPage({ params }: Props) {
   }
   if (!book) notFound();
   const editionDetails = [
-    book.publicationYear !== undefined ? `Publicado en ${book.publicationYear}` : undefined,
+    !book.releaseDate && book.publicationYear !== undefined ? `Publicado en ${book.publicationYear}` : undefined,
     book.publisher ? `Editorial: ${book.publisher}` : undefined,
     book.pageCount !== undefined ? `${book.pageCount.toLocaleString("es-ES")} ${book.pageCount === 1 ? "página" : "páginas"}` : undefined,
   ].filter(Boolean).join(" · ");
@@ -89,15 +94,17 @@ export default async function BookPage({ params }: Props) {
   return (
     <>
       <div className="book-detail-actions">
-        <Link href="/#destacados" className="text-action"><Icon name="left" /> Volver al catálogo</Link>
+        <Link href={book.releaseDate ? "/novedades" : "/#destacados"} className="text-action"><Icon name="left" /> {book.releaseDate ? "Volver a Novedades" : "Volver al catálogo"}</Link>
         <EditBookLink bookId={book.id} />
       </div>
       <article className="book-detail-grid">
         <div className="book-detail-cover"><BookCover book={book} /></div>
         <div className="book-detail-copy">
           <BookGenres book={book} genres={genres} />
+          {book.subgenre && <p className="book-detail-edition">Subgénero: {book.subgenre}</p>}
           <h1 className="section-title">{book.title}</h1>
           <p className="book-detail-author">{book.author}</p>
+          {book.releaseDate && <p className="book-detail-edition">Fecha de publicación: <time dateTime={book.releaseDate}>{formatReleaseDate(book.releaseDate)}</time></p>}
           {editionDetails && <p className="book-detail-edition">{editionDetails}</p>}
           {score !== undefined || source ? (
             <div className="book-detail-rating">
@@ -127,7 +134,7 @@ export default async function BookPage({ params }: Props) {
             <h2 id="synopsis-heading">Sinopsis</h2>
             <p className="book-detail-synopsis">{book.synopsis || "Todavía no hay una sinopsis disponible."}</p>
           </section>
-          <section className="book-detail-section" aria-labelledby="reading-heading">
+          {!book.releaseDate && <section className="book-detail-section" aria-labelledby="reading-heading">
             <h2 id="reading-heading">Dónde leer</h2>
             {links.length ? (
               <ul className="book-reading-list">
@@ -141,7 +148,7 @@ export default async function BookPage({ params }: Props) {
                 ))}
               </ul>
             ) : <p className="book-detail-muted">Todavía no hay enlaces de lectura para este libro.</p>}
-          </section>
+          </section>}
         </div>
       </article>
     </>
