@@ -48,9 +48,10 @@
 }
 .release-card-mark {
   display: grid;
+  position: relative;
   place-items: center;
   align-self: start;
-  width: 48px;
+  width: clamp(58px, 6vw, 82px);
   aspect-ratio: 3 / 4;
   border: 1px solid color-mix(in srgb, var(--tone-ink) 35%, transparent);
   border-radius: 3px 8px 8px 3px;
@@ -58,6 +59,8 @@
   background: var(--tone);
   color: var(--tone-ink);
 }
+.release-card-mark.has-cover { overflow: hidden; box-shadow: none; background: var(--paper); }
+.release-card-mark img { object-fit: contain; }
 .release-card-body { display: flex; flex-direction: column; align-items: flex-start; }
 .release-card-genre { color: var(--tone-ink); font-size: .75rem; font-weight: 800; }
 .release-card-genre span { color: var(--muted); font-weight: 600; }

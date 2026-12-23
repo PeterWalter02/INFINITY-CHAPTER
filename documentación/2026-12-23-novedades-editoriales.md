@@ -14,6 +14,8 @@ En **Admin → Libros**, crea o abre una ficha. Elige el género principal y los
 
 Las novedades usan la misma ficha que el catálogo y aparecen en sus géneros principal y adicionales. La ficha de una novedad no muestra enlaces de compra. Las fuentes de verificación iniciales quedan en [`data/editorial-releases.ts`](../data/editorial-releases.ts).
 
+La portada guardada en **Admin → Libros** también aparece en la tarjeta de Novedades. Si la cambias en otra pestaña, la lista comprueba la última portada al volver a ella. Los libros sin foto muestran un icono de su género.
+
 ## Activación en Supabase
 
 1. Confirma cuál es el proyecto que usa Vercel y que tiene la migración de géneros múltiples. Antes de ejecutar la migración en producción, obtén aprobación y confirma que hay una copia de seguridad reciente o exporta los registros existentes correspondientes a los 12 ISBN y sus asociaciones de género.

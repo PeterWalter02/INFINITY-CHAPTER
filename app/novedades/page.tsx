@@ -6,6 +6,7 @@ import { Icon } from "../../components/icon";
 import { bookHref, genres as defaultGenres, getGenre, type CatalogBook, type Genre } from "../../data/catalog";
 import { editorialReleases, formatReleaseDate } from "../../data/editorial-releases";
 import { listGenres, listReleaseBooks } from "../../data/supabase-catalog";
+import { ReleaseCover } from "./release-cover";
 import "./releases.css";
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ const monthFormat = new Intl.DateTimeFormat("es-ES", { month: "long", year: "num
 
 export const dynamic = "force-dynamic";
 
-type ReleaseCardData = Pick<CatalogBook, "id" | "title" | "author" | "genre" | "subgenre"> & { releaseDate: string };
+type ReleaseCardData = Pick<CatalogBook, "id" | "title" | "author" | "genre" | "subgenre" | "coverImage"> & { releaseDate: string };
 
 async function loadReleases(): Promise<{ releases: ReleaseCardData[]; genres: readonly Genre[] }> {
   const books = await listReleaseBooks(new Date().toISOString().slice(0, 10));
@@ -37,7 +38,7 @@ function ReleaseCard({ release, genres }: { release: ReleaseCardData; genres: re
   const genre = getGenre(release.genre, genres);
   return (
     <article className={`release-card tone--${genre.tone}`}>
-      <div className="release-card-mark" aria-hidden="true"><Icon name={genre.icon} /></div>
+      <ReleaseCover bookId={release.id} initialCover={release.coverImage} icon={genre.icon} />
       <div className="release-card-body">
         <p className="release-card-genre">{genre.name}{release.subgenre && <span> · {release.subgenre}</span>}</p>
         <h3>{release.title}</h3>
