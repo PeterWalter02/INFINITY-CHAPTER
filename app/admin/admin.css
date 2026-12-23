@@ -46,8 +46,9 @@
 .admin-import-rows { display: grid; gap: 8px; max-height: 34rem; overflow: auto; padding: 3px; list-style: none; }
 .admin-import-row { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); overflow-wrap: anywhere; }
 .admin-import-row-heading h3 { font-weight: 800; }
-.admin-import-ok, .admin-import-issue { padding: 3px 8px; border-radius: 999px; background: var(--sage); color: var(--forest); font-size: .77rem; font-weight: 800; }
+.admin-import-ok, .admin-import-issue, .admin-import-update { padding: 3px 8px; border-radius: 999px; background: var(--sage); color: var(--forest); font-size: .77rem; font-weight: 800; }
 .admin-import-issue { background: var(--rose); color: var(--rose-ink); }
+.admin-import-update { background: var(--gold); color: var(--surface); }
 .admin-import-errors { padding-inline-start: 1.1em; margin-block-start: 5px; list-style: disc; color: var(--rose-ink); font-size: .83rem; }
 .admin-import-edit { margin-block-start: 9px; }
 .admin-import-edit summary { width: fit-content; color: var(--forest); font-size: .83rem; font-weight: 800; }
@@ -65,7 +66,7 @@
 .admin-completion-covers { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-block: 10px; }
 .admin-completion-covers figure { width: 90px; font-size: .75rem; }
 .admin-completion-covers figcaption { margin-block-end: 4px; font-weight: 800; }
-.admin-completion-row > summary .admin-import-ok, .admin-completion-row > summary .admin-import-issue { display: inline-block; margin-inline-start: 6px; }
+.admin-completion-row > summary .admin-import-ok, .admin-completion-row > summary .admin-import-issue, .admin-completion-row > summary .admin-import-update { display: inline-block; margin-inline-start: 6px; }
 .admin-completion-link, .admin-completion a { text-decoration: underline; text-underline-offset: .15em; }
 .admin-completion-check { display: flex; align-items: center; gap: 8px; min-height: 38px; font-size: .85rem; }
 .admin-completion-progress, .admin-completion-report { margin-block: 12px; padding: 10px; border-radius: var(--radius-sm); background: var(--sage); }

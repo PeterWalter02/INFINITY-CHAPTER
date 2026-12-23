@@ -1,4 +1,4 @@
-import { additionalGenreIds, coverTones, httpsUrl, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type CoverTone, type Genre, type ReadingLinks, type ReadingStore } from "./catalog";
+import { additionalGenreIds, coverTones, httpsUrl, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type CoverTone, type Genre, type GenreId, type ReadingLinks, type ReadingStore } from "./catalog";
 import { normalizeIsbn } from "./isbn";
 
 export const maxImportBytes = 512 * 1024;
@@ -132,21 +132,88 @@ function prepareRow(row: ImportRow, genres: readonly Genre[]) {
   return { book, coverUrl, coverPath, issues };
 }
 
-type Duplicate = { isbn?: string; title: string; line?: number };
+export type ImportStatus = "create" | "update" | "review";
 
-type ImportAssessment = { row: ImportRow; issues: string[]; book?: CatalogBook; coverUrl?: string; coverPath?: string };
+export type ImportUpdate = {
+  isbn?: string;
+  publisher?: string;
+  publicationYear?: number;
+  pageCount?: number;
+  language?: string;
+  synopsis?: string;
+  rating?: number;
+  ratingSourceUrl?: string;
+  coverUrl?: string;
+  coverPath?: string;
+  additionalGenreIds?: readonly GenreId[];
+  readingLinks?: ReadingLinks;
+};
+
+export type ImportAssessment = {
+  row: ImportRow;
+  issues: string[];
+  status: ImportStatus;
+  book?: CatalogBook;
+  existing?: CatalogBook;
+  update?: ImportUpdate;
+  coverUrl?: string;
+  coverPath?: string;
+};
+
+export function buildImportUpdate(existing: CatalogBook, draft: CatalogBook, coverUrl?: string, coverPath?: string): ImportUpdate {
+  const update: ImportUpdate = {};
+  if (!existing.isbn?.trim() && draft.isbn) update.isbn = draft.isbn;
+  if (!existing.publisher?.trim() && draft.publisher) update.publisher = draft.publisher;
+  if (existing.publicationYear === undefined && draft.publicationYear !== undefined) update.publicationYear = draft.publicationYear;
+  if (existing.pageCount === undefined && draft.pageCount !== undefined) update.pageCount = draft.pageCount;
+  if (!existing.language?.trim() && draft.language) update.language = draft.language;
+  if (!existing.synopsis?.trim() && draft.synopsis) update.synopsis = draft.synopsis;
+  if (existing.rating === undefined && draft.rating !== undefined) update.rating = draft.rating;
+  if (!existing.ratingSourceUrl?.trim() && draft.ratingSourceUrl && (existing.rating !== undefined || update.rating !== undefined)) {
+    update.ratingSourceUrl = draft.ratingSourceUrl;
+  }
+  if (!existing.coverPath && !existing.coverImage && (coverUrl || coverPath)) {
+    if (coverUrl) update.coverUrl = coverUrl;
+    if (coverPath) update.coverPath = coverPath;
+  }
+  const mergedGenres = additionalGenreIds(existing.genre, [...(existing.additionalGenreIds ?? []), ...(draft.additionalGenreIds ?? [])]);
+  if (mergedGenres.length) update.additionalGenreIds = mergedGenres;
+  const mergedLinks: ReadingLinks = { ...draft.readingLinks, ...existing.readingLinks };
+  if (Object.keys(mergedLinks).length) update.readingLinks = mergedLinks;
+  return update;
+}
+
+export function previewImportUpdate(existing: CatalogBook, update: ImportUpdate): CatalogBook {
+  return {
+    ...existing,
+    isbn: update.isbn ?? existing.isbn,
+    publisher: update.publisher ?? existing.publisher,
+    publicationYear: update.publicationYear ?? existing.publicationYear,
+    pageCount: update.pageCount ?? existing.pageCount,
+    language: update.language ?? existing.language,
+    synopsis: update.synopsis ?? existing.synopsis,
+    rating: update.rating ?? existing.rating,
+    ratingSourceUrl: update.ratingSourceUrl ?? existing.ratingSourceUrl,
+    additionalGenreIds: update.additionalGenreIds ?? existing.additionalGenreIds,
+    readingLinks: update.readingLinks ?? existing.readingLinks,
+  };
+}
+
+type Duplicate = { isbn?: string; title: string; line?: number; id?: string };
 
 export function assessImportRows(rows: readonly ImportRow[], genres: readonly Genre[], existing: readonly CatalogBook[]): ImportAssessment[] {
   const byIsbn = new Map<string, Duplicate>();
   const byTitleAuthor = new Map<string, Duplicate[]>();
+  const byExistingIdentity = new Map<string, CatalogBook[]>();
+  const seenExisting = new Map<string, number>();
 
-  function key(book: CatalogBook) {
+  function key(book: Pick<CatalogBook, "title" | "author">) {
     return JSON.stringify([normalizeImportLabel(book.title), normalizeImportLabel(book.author)]);
   }
 
   function add(book: CatalogBook, line?: number) {
     const isbn = book.isbn ? normalizeIsbn(book.isbn) : undefined;
-    const entry = { isbn, title: book.title, line };
+    const entry: Duplicate = { isbn, title: book.title, line, id: line ? undefined : book.id };
     if (isbn) byIsbn.set(isbn, entry);
     const pair = key(book);
     const matches = byTitleAuthor.get(pair);
@@ -154,19 +221,51 @@ export function assessImportRows(rows: readonly ImportRow[], genres: readonly Ge
     else byTitleAuthor.set(pair, [entry]);
   }
 
-  existing.forEach((book) => add(book));
+  existing.forEach((book) => {
+    add(book);
+    const pair = key(book);
+    const matches = byExistingIdentity.get(pair);
+    if (matches) matches.push(book);
+    else byExistingIdentity.set(pair, [book]);
+  });
+
   return rows.map((row) => {
     const { book, coverUrl, coverPath, issues } = prepareRow(row, genres);
-    if (!book) return { row, issues, book: undefined };
+    if (!book || issues.length) {
+      return { row, status: "review" as const, issues: issues.length ? issues : ["No se pudo preparar la fila."] };
+    }
+    const pair = key(book);
+    const candidates = byExistingIdentity.get(pair) ?? [];
+    if (candidates.length > 1) {
+      return { row, status: "review" as const, issues: ["Hay varios libros con ese título y autoría en el catálogo; revisa cuál actualizar."] };
+    }
+    const matched = candidates[0];
+    if (matched) {
+      const previousLine = seenExisting.get(matched.id);
+      if (previousLine !== undefined) {
+        return { row, status: "review" as const, issues: [`Duplicado por título y autoría de la fila ${previousLine} del archivo (${matched.title}).`] };
+      }
+      const isbnConflict = book.isbn ? byIsbn.get(book.isbn) : undefined;
+      if (isbnConflict && isbnConflict.id !== matched.id) {
+        const message = isbnConflict.line
+          ? `El ISBN coincide con la fila ${isbnConflict.line} del archivo, que no es el mismo libro.`
+          : `El ISBN ya pertenece a «${isbnConflict.title}» en el catálogo.`;
+        return { row, status: "review" as const, issues: [message] };
+      }
+      seenExisting.set(matched.id, row.line);
+      if (book.isbn) add({ ...matched, isbn: book.isbn }, row.line);
+      const update = buildImportUpdate(matched, book, coverUrl, coverPath);
+      return { row, issues, status: "update" as const, existing: matched, update, coverUrl, coverPath };
+    }
     const match = (book.isbn ? byIsbn.get(book.isbn) : undefined)
-      ?? byTitleAuthor.get(key(book))?.find((other) => !book.isbn || !other.isbn);
+      ?? byTitleAuthor.get(pair)?.find((other) => !book.isbn || !other.isbn);
     if (match) {
-      const method = match.isbn && match.isbn === book.isbn ? "ISBN" : "título y autoría";
-      return { row, book: undefined, issues: [match.line
+      const method = match.isbn && book.isbn && match.isbn === book.isbn ? "ISBN" : "título y autoría";
+      return { row, status: "review" as const, issues: [match.line
         ? `Duplicado por ${method} de la fila ${match.line} del archivo.`
         : `Ya existe «${match.title}» en el catálogo (coincidencia por ${method}).`] };
     }
     add(book, row.line);
-    return { row, issues, book, coverUrl, coverPath };
+    return { row, issues, status: "create" as const, book, coverUrl, coverPath };
   });
 }
