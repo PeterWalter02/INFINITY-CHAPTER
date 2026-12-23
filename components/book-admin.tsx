@@ -46,6 +46,7 @@ const iconLabels: Partial<Record<GenreIcon, string>> = {
   bookmark: "Marcapáginas",
   columns: "Columnas clásicas",
   brain: "Cerebro",
+  rocket: "Cohete",
 };
 
 const toneLabels: Record<GenreTone, string> = {
@@ -59,6 +60,7 @@ const toneLabels: Record<GenreTone, string> = {
   sunshine: "Sol",
   clay: "Arcilla",
   mint: "Menta",
+  lime: "Lima",
   ...literaryToneLabels,
 };
 

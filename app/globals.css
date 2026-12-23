@@ -88,6 +88,7 @@ button { cursor: pointer; }
 .tone--sunshine { --tone: #f2de91; --tone-ink: #5d4918; }
 .tone--clay { --tone: #dabca5; --tone-ink: #573726; }
 .tone--mint { --tone: #bfe0d3; --tone-ink: #225447; }
+.tone--lime { --tone: #dce8a8; --tone-ink: #445521; }
 .tone--terracotta { --tone: #efc3a9; --tone-ink: #643c28; }
 .tone--heather { --tone: #e7cfe3; --tone-ink: #563853; }
 .tone--petrol { --tone: #b7d9de; --tone-ink: #214f57; }

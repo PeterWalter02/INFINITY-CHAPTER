@@ -1,7 +1,7 @@
 import { promotedGenreIds, promotedGenres, type PromotedGenreId } from "./promoted-genres";
 
 export const genreIcons = ["sparkles", "heart", "key", "orbit", "waves", "bolt", "moon", "sun", "arch", "leaf", "book", "comedia", "teatral", "poetico", "rainbow",
-  "compass", "community", "masks", "bookmark", "columns", "brain", ...promotedGenreIds] as const;
+  "compass", "community", "masks", "bookmark", "columns", "brain", "rocket", ...promotedGenreIds] as const;
 export type GenreIcon = (typeof genreIcons)[number];
 
 const promotedToneLabels = Object.fromEntries(promotedGenreIds.map((id) => [id, `Paleta: ${promotedGenres[id].name}`])) as Record<PromotedGenreId, string>;
@@ -17,7 +17,7 @@ export const literaryToneLabels = {
   ...promotedToneLabels,
 } as const;
 
-export const genreTones = ["sage", "rose", "slate", "lilac", "blue", "sand", "wine", "sunshine", "clay", "mint",
+export const genreTones = ["sage", "rose", "slate", "lilac", "blue", "sand", "wine", "sunshine", "clay", "mint", "lime",
   ...Object.keys(literaryToneLabels) as (keyof typeof literaryToneLabels)[]] as const;
 export type GenreTone = (typeof genreTones)[number];
 
@@ -32,6 +32,7 @@ export const genres: readonly Genre[] = [
   { id: "juvenil", name: "Juvenil", icon: "sun", tone: "sunshine", defaultCoverTone: "gold" },
   { id: "historica", name: "Novela histórica", icon: "arch", tone: "clay", defaultCoverTone: "sepia" },
   { id: "no-ficcion", name: "No ficción", icon: "leaf", tone: "mint", defaultCoverTone: "teal" },
+  { id: "infantil", name: "Infantil", icon: "rocket", tone: "lime", defaultCoverTone: "lime" },
 ];
 
 export type GenreId = string;
@@ -49,6 +50,7 @@ export const coverTones = {
   gold: "Dorado",
   sepia: "Sepia",
   teal: "Verde petróleo",
+  lime: "Verde lima",
   ...literaryToneLabels,
 };
 
