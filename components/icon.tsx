@@ -42,10 +42,11 @@ const paths = {
 };
 
 export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: keyof typeof paths | "rainbow" | PromotedGenreId }) {
-  if (isPromotedGenre(name)) {
+  const emoji = name === "rocket" ? "🚀" : isPromotedGenre(name) ? promotedGenres[name].emoji : undefined;
+  if (emoji) {
     return (
       <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" {...props}>
-        <text x="12" y="18" textAnchor="middle" fontSize="18" fontFamily={'"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'}>{promotedGenres[name].emoji}</text>
+        <text x="12" y="18" textAnchor="middle" fontSize="18" fontFamily={'"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'}>{emoji}</text>
       </svg>
     );
   }
@@ -55,7 +56,7 @@ export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: keyof
       {name === "rainbow" ? [11, 9.2, 7.4, 5.6, 3.8, 2].map((radius, index) => (
         <path key={radius} d={`M${12 - radius} 17a${radius} ${radius} 0 0 1 ${2 * radius} 0`}
           stroke={`var(--pride-arc-${index + 1})`} strokeWidth="1.5" />
-      )) : <path d={paths[name]} />}
+      )) : !isPromotedGenre(name) && <path d={paths[name]} />}
     </svg>
   );
 }

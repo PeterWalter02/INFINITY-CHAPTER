@@ -1,4 +1,4 @@
-# Géneros del atlas: Manga, Novela gráfica y otras categorías
+# Géneros del atlas: Manga e Infantil
 
 - Fecha: 23 de diciembre de 2026
 - Fase: Catálogo y Administración
@@ -6,7 +6,7 @@
 
 ## Qué cambia
 
-Manga, Novela gráfica y las demás categorías conocidas pasan a ser géneros del catálogo, seleccionables en el atlas de Inicio y en el panel. Las fichas reclasificadas mantienen el género anterior como adicional para conservar los filtros previos. Cada género añadido tiene un emoji y un color distintos en el [registro de estilos](../data/promoted-genres.ts).
+Las únicas incorporaciones que se mantienen en el atlas de Inicio y en el panel son Manga (🌸, rosa) e Infantil (🚀, verde lima). Se retiran los otros 37 géneros de la ampliación anterior. Los libros afectados recuperan su género previo y la etiqueta retirada queda como nota de subgénero. Manga conserva sus asociaciones, por ejemplo, Ciencia ficción en *Fate Rewinder*.
 
 ## Cómo usar los géneros en futuras altas
 
@@ -14,6 +14,6 @@ Elige un género ya existente en **Admin → Libros**. En un CSV, usa `genero` p
 
 ## Despliegue y recuperación
 
-La [migración](../supabase/migrations/2026122303_promote_atlas_genres.sql) amplía las paletas permitidas, añade los géneros y convierte las etiquetas conocidas en una transacción. Antes de aplicarla en producción, guarda el género y subgénero originales y las asociaciones de las fichas afectadas. Publica primero el código que reconoce los emoji y colores. Para recuperar datos, restaura las categorías originales de las fichas afectadas y sus asociaciones a partir de la copia previa, comprobando antes si se editaron después del cambio.
+La [migración de ajuste](../supabase/migrations/2026122304_keep_manga_and_infantil.sql) recupera los géneros previos antes de retirar los filtros, y crea Infantil si falta en el catálogo. Conserva los libros y las demás asociaciones. Guarda una copia de las categorías y asociaciones afectadas antes de aplicar la migración en producción. Si es necesario deshacer el ajuste, restaura primero los géneros retirados y luego únicamente las categorías y asociaciones afectadas a partir de esa copia, comprobando si hubo ediciones posteriores.
 
-Para verificarlo, abre **Inicio → Géneros → Manga**, comprueba que *Fate Rewinder* aparece y verifica que también sigue en **Ciencia ficción**. Comprueba en Admin que ambos géneros se pueden seleccionar, y en Novedades que la ficha muestra el género del catálogo.
+Para verificarlo, abre **Inicio → Géneros → Manga**, comprueba que *Fate Rewinder* aparece y verifica que también sigue en **Ciencia ficción**. Comprueba que Infantil está disponible y que los demás géneros retirados ya no aparecen en el atlas ni en el editor.
