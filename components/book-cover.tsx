@@ -23,7 +23,7 @@ const literaryMotifs = new Map<string, GenreIcon>([
 
 export function BookCover({ book }: { book: CatalogBook }) {
   const pride = hasBookGenre(book, prideGenreId);
-  const motif = isPromotedGenre(book.genre) ? book.genre : literaryMotifs.get(book.genre);
+  const motif = book.genre === "infantil" ? "rocket" : isPromotedGenre(book.genre) ? book.genre : literaryMotifs.get(book.genre);
   return (
     <div className={`book-cover cover--${book.tone}${pride ? " pride-cover" : ""}`} style={promotedGenreStyle(book.tone)} aria-hidden="true">
       {book.coverImage ? (
