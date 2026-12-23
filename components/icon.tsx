@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import { isPromotedGenre, promotedGenres, type PromotedGenreId } from "../data/promoted-genres";
 
 const paths = {
   infinity: "M12 14c-2-3-3.5-5-6-5a3 3 0 1 0 0 6c2.5 0 4-2 6-5 2 3 3.5 5 6 5a3 3 0 1 0 0-6c-2.5 0-4 2-6 5Z",
@@ -40,7 +41,14 @@ const paths = {
   trash: "M3 6h18M9 6V3h6v3m4 0-1 14H6L5 6m5 4v6m4-6v6",
 };
 
-export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: keyof typeof paths | "rainbow" }) {
+export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: keyof typeof paths | "rainbow" | PromotedGenreId }) {
+  if (isPromotedGenre(name)) {
+    return (
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" {...props}>
+        <text x="12" y="18" textAnchor="middle" fontSize="18" fontFamily={'"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'}>{promotedGenres[name].emoji}</text>
+      </svg>
+    );
+  }
   return (
     <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20"
       fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" {...props}>
