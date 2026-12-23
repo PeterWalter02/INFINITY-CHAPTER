@@ -5,6 +5,7 @@ const aliases: Partial<Record<string, ImportField>> = {
   additional_genres: "additionalGenres", publisher: "publisher", year: "publicationYear", publication_year: "publicationYear",
   ano: "publicationYear", "ano de publicacion": "publicationYear", pages: "pageCount", page_count: "pageCount",
   "numero de paginas": "pageCount", language: "language", synopsis: "synopsis", enlaces_lectura: "readingLinks",
+  release_date: "releaseDate", "fecha para novedades": "releaseDate", subgenre: "subgenre",
   destacados: "featured", destacado: "featured", color: "tone",
 };
 

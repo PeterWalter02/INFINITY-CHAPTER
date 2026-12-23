@@ -84,6 +84,29 @@ test("keeps existing rating and source, avoids rating source without rating and 
   assert.equal(buildImportUpdate(empty, { ...empty, rating: 4.1 }).ratingSourceUrl, undefined);
 });
 
+test("imports Novedades dates from CSV, rejects impossible dates and preserves existing ones", () => {
+  const { rows } = parseBookCsv(`titulo;autoria;genero;fecha_novedad;subgenero
+El infinito en un junco;Irene Vallejo;No ficción;5/2/2028;Ensayo
+Novela nueva;Autora;Fantasía;2026-12-23;Fantasía épica
+Fecha imposible;Autor;Drama;29/02/2026;
+Sin fecha;Autor;Drama;;`);
+  const [existing, created, invalid, undated] = assessImportRows(rows, available, [existingBook]);
+  assert.equal(existing.status, "update");
+  assert.equal(previewImportUpdate(existingBook, existing.update).releaseDate, "2028-02-05");
+  assert.equal(existing.update.subgenre, "Ensayo");
+  assert.equal(created.book.releaseDate, "2026-12-23");
+  assert.equal(created.book.subgenre, "Fantasía épica");
+  assert.equal(invalid.status, "review");
+  assert.match(invalid.issues.join(" "), /Fecha para Novedades/);
+  assert.equal(undated.book.releaseDate, undefined);
+
+  const alreadyDated = { ...existingBook, releaseDate: "2026-12-01", subgenre: "Historia" };
+  const [unchanged] = assessImportRows([rows[0]], available, [alreadyDated]);
+  assert.equal(unchanged.update.releaseDate, undefined);
+  assert.equal(unchanged.update.subgenre, undefined);
+  assert.equal(previewImportUpdate(alreadyDated, unchanged.update).releaseDate, "2026-12-01");
+});
+
 test("distinguishes create, update and review rows including CSV duplicates and ISBN conflicts", () => {
   const csv = `titulo;autoria;genero;isbn
   El infinito en un junco;Irene Vallejo;No ficción;
@@ -117,6 +140,8 @@ test("persistImportUpdate writes only empty columns with guards and inserts miss
     ...existingBook,
     isbn: null,
     page_count: null,
+    release_date: null,
+    subgenre: null,
     language: null,
     synopsis: null,
     rating: null,
@@ -146,6 +171,8 @@ test("persistImportUpdate writes only empty columns with guards and inserts miss
   const update = {
     isbn: "9788419954367",
     pageCount: 450,
+    releaseDate: "2026-12-23",
+    subgenre: "Ensayo",
     readingLinks: { fnac: "https://www.fnac.es/nuevo", amazon: "https://www.amazon.es/dp/B000012345" },
     additionalGenreIds: ["historica", prideGenreId],
   };
@@ -156,10 +183,14 @@ test("persistImportUpdate writes only empty columns with guards and inserts miss
   assert.deepEqual(patch.body, {
     isbn: "9788419954367",
     page_count: 450,
+    release_date: "2026-12-23",
+    subgenre: "Ensayo",
     reading_links: { fnac: "https://www.fnac.es/a/123", amazon: "https://www.amazon.es/dp/B000012345" },
   });
   assert.match(patch.query, /isbn=is\.null/);
   assert.match(patch.query, /page_count=is\.null/);
+  assert.match(patch.query, /release_date=is\.null/);
+  assert.match(patch.query, /subgenre=is\.null/);
   assert.doesNotMatch(patch.query, /publisher=/);
   assert.doesNotMatch(patch.query, /publication_year=/);
 
@@ -167,6 +198,8 @@ test("persistImportUpdate writes only empty columns with guards and inserts miss
   assert.equal(genresInsert.method, "POST");
   assert.deepEqual(genresInsert.body, [{ book_id: existingBook.id, genre_id: prideGenreId }]);
   assert.equal(book.pageCount, 450);
+  assert.equal(book.releaseDate, "2026-12-23");
+  assert.equal(book.subgenre, "Ensayo");
   assert.equal(book.readingLinks.fnac, "https://www.fnac.es/a/123");
   assert.deepEqual(book.additionalGenreIds, ["historica", prideGenreId]);
 });
@@ -178,10 +211,36 @@ test("persistImportUpdate rejects a row changed after the preview", async (t) =>
     const url = new URL(input);
     if (url.pathname.endsWith("/can_edit_catalog")) return Response.json(true);
     if (url.pathname.endsWith("/books")) {
-      return Response.json({ ...existingBook, page_count: 320, book_genres: [{ genre_id: "historica" }] });
+      return Response.json({ ...existingBook, page_count: 320, release_date: "2026-12-01", book_genres: [{ genre_id: "historica" }] });
     }
     throw new Error(`Unexpected request: ${init.method ?? "GET"} ${input}`);
   });
   const { persistImportUpdate } = await import("../data/supabase-catalog.ts");
   await assert.rejects(persistImportUpdate(existingBook, { pageCount: 450 }, null), /cambió después de la vista previa/);
+  await assert.rejects(persistImportUpdate(existingBook, { releaseDate: "2026-12-23" }, null), /cambió después de la vista previa/);
+});
+
+test("creates a CSV novelty with the same publication date in Supabase", async (t) => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://supabase.example.test";
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "fixture-not-a-credential";
+  const { rows } = parseBookCsv("titulo;autoria;genero;release_date;subgenre\nLibro de prueba;Autoría;Fantasía;23/12/2026;Fantasía épica");
+  const [entry] = assessImportRows(rows, available, []);
+  const writes = [];
+  t.mock.method(globalThis, "fetch", async (input, init) => {
+    const url = new URL(input);
+    if (url.pathname.endsWith("/can_edit_catalog")) return Response.json(true);
+    if (url.pathname.endsWith("/save_catalog_release")) {
+      const body = JSON.parse(init.body);
+      writes.push(body);
+      return Response.json({ id: body.p_id, ...body.p_values, book_genres: [] });
+    }
+    throw new Error(`Unexpected request: ${input}`);
+  });
+  const { persistBook } = await import("../data/supabase-catalog.ts");
+  const saved = await persistBook(entry.book, null);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].p_is_new, true);
+  assert.equal(writes[0].p_values.release_date, "2026-12-23");
+  assert.equal(saved.releaseDate, "2026-12-23");
+  assert.equal(saved.subgenre, "Fantasía épica");
 });
