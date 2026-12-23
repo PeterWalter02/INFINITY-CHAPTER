@@ -12,6 +12,7 @@ Añadir varios libros al catálogo desde una hoja de cálculo y completar los qu
 
 - En `/admin` → «Libros» → «Importar libros desde CSV» hay una plantilla descargable y un selector de archivos. Se admiten CSV UTF-8 con coma o punto y coma, incluida la exportación de Excel. El límite es de 100 filas y 512 KB por archivo.
 - Las columnas `titulo`, `autoria` y `genero` (o `title`, `author` y `genre`) son obligatorias. Se pueden incluir `generos_adicionales`, `isbn`, `editorial`/`publisher`, `anio`/`publication_year`, `paginas`/`page_count`, `idioma`/`language`, `sinopsis`/`synopsis`, `cover_image`, `rating`, `rating_source_url`, `reading_links`, `tone` y `featured`. La vista previa muestra las columnas sin un campo de importación, las incidencias por fila y los campos corregibles. Cada género admite el nombre o el identificador de un género existente.
+- `fecha_novedad` (o `release_date`) incluye el libro en **Novedades** a partir de la fecha indicada. Admite `AAAA-MM-DD` o `DD/MM/AAAA`. `subgenero` (o `subgenre`) es texto opcional de hasta 60 caracteres. Al completar un libro existente, ambos campos se rellenan solo si estaban vacíos. Los CSV sin `fecha_novedad` no añaden el libro a Novedades ni cambian su fecha actual. Estos campos usan la [migración existente de Novedades](../supabase/migrations/2026122301_editorial_releases.sql).
 - `cover_image` admite una URL HTTPS directa a una imagen JPG, PNG o WebP de hasta 5 MB o una ruta existente en el almacén de portadas del mismo proyecto. Al confirmar, la imagen se copia con su nueva ruta en `book-covers`. `rating` admite valores del 1 al 5 con hasta dos decimales (`4,25` o `4.25`), y `rating_source_url` admite un enlace HTTPS a la fuente aunque no se indique puntuación.
 - `reading_links` admite un objeto JSON con claves `goodreads`, `fnac`, `casa_del_libro`, `amazon` o `kindle`. Cada valor debe ser una URL válida de su plataforma. Es independiente de `rating_source_url`. `tone` admite los nombres o identificadores de los colores del panel y `featured` acepta, entre otros, `sí`/`no`, `true`/`false` o `1`/`0`.
 - La vista previa no guarda nada y distingue tres estados por fila: «Lista» (libro nuevo), «Actualizar» (coincide con un libro del catálogo) y «Revisar» (duplicados dentro del CSV o incidencias). El resumen y el botón indican por separado cuántas filas se añaden y cuántas se completan. Las filas con incidencias conservan sus datos y se pueden corregir; las ya guardadas quedan marcadas y se pueden abrir en el editor normal.
@@ -47,6 +48,12 @@ Añadir varios libros al catálogo desde una hoja de cálculo y completar los qu
    Libro de prueba;Autoría de prueba;fantasia;2024;320;"{""goodreads"":""https://www.goodreads.com/book/show/123""}";sage;false
    ```
 7. Para probar la actualización, sube un CSV con una fila cuyo título y autoría coincidan con un libro existente salvo por mayúsculas, tildes o espacios, y con campos vacíos en esa ficha. Debe aparecer como «Actualizar»; al confirmar, comprueba que solo se rellenan los campos vacíos, que se conservan los valores previos y que los géneros y enlaces nuevos se añaden sin borrar los antiguos.
+8. Para probar Novedades, carga el siguiente ejemplo y comprueba la fecha en la vista previa y en `/novedades` después de importar:
+
+   ```csv
+   titulo;autoria;genero;fecha_novedad;subgenero
+   Libro de prueba;Autoría de prueba;Fantasía;2026-12-23;Fantasía épica
+   ```
 
 ## Pruebas realizadas y resultados
 

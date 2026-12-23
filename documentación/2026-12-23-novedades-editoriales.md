@@ -10,7 +10,9 @@
 
 ## Cómo actualizarla
 
-En **Admin → Libros**, crea o abre una ficha. Elige el género principal y los géneros adicionales que correspondan, escribe el subgénero (por ejemplo, Manga) y guarda la **Fecha para Novedades**. Dejar la fecha vacía quita el libro de esta página sin borrarlo del catálogo. La página muestra un máximo de 20 lanzamientos, ordenados por fecha, y no incluye fechas futuras. El buscador del catálogo permite combinar el filtro de género con el título, la autoría o el subgénero.
+En **Admin → Libros**, crea o abre una ficha. Elige el género principal y los géneros adicionales que correspondan, escribe el subgénero (por ejemplo, Manga) y guarda la **Fecha para Novedades**. Dejar la fecha vacía quita el libro de esta página sin borrarlo del catálogo. La página muestra todos los lanzamientos con fecha de hoy o anterior, ordenados del más reciente al más antiguo. El buscador del catálogo permite combinar el filtro de género con el título, la autoría o el subgénero.
+
+Para añadir novedades por lote, usa la columna `fecha_novedad` en la [plantilla de importación CSV](2026-12-19-importacion-csv-libros.md). Los libros con fecha futura se incorporan a la lista al llegar ese día.
 
 Las novedades usan la misma ficha que el catálogo y aparecen en sus géneros principal y adicionales. La ficha de una novedad no muestra enlaces de compra. Las fuentes de verificación iniciales quedan en [`data/editorial-releases.ts`](../data/editorial-releases.ts).
 

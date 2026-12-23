@@ -137,6 +137,7 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
       <summary>Importar libros desde CSV</summary>
       <p className="admin-help">En Excel, guarda la hoja como «CSV UTF-8». Puedes subir hasta {maxImportRows} filas y 512 KB por archivo.</p>
       <p className="admin-help">La columna opcional <code>generos_adicionales</code> admite nombres o identificadores separados por <code>|</code>.</p>
+      <p className="admin-help">Para incluir un libro en Novedades, rellena <code>fecha_novedad</code> con una fecha como <code>2026-12-23</code> o <code>23/12/2026</code>. Puedes indicar también <code>subgenero</code>. Si la fecha es futura, el libro aparecerá a partir de ese día.</p>
       <p className="admin-help"><code>reading_links</code> admite un objeto JSON con enlaces a Goodreads, Fnac, Casa del Libro, Amazon o Kindle.</p>
       <p className="admin-help">Si una fila coincide por título y autoría con un libro del catálogo, se marca como «Actualizar»: solo rellena campos vacíos, añade géneros y enlaces nuevos sin sobrescribir los existentes.</p>
       <div className="admin-fields admin-import-upload">
@@ -175,6 +176,8 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
               const genreNames = reviewed ? bookGenreIds(reviewed).map((id) => getGenre(id, genres).name).join(" · ")
                 : [genre?.name ?? values.genre, values.additionalGenres].filter(Boolean).join(" · ");
               const year = reviewed?.publicationYear ?? values.publicationYear;
+              const releaseDate = reviewed?.releaseDate ?? values.releaseDate;
+              const subgenre = reviewed?.subgenre ?? values.subgenre;
               const pages = reviewed?.pageCount ?? values.pageCount;
               const stores = readingStoreKeys.filter((store) => reviewed?.readingLinks?.[store]).map((store) => readingStores[store].name);
               const issues = [...(item?.issues ?? []), saveErrors[line]].filter(Boolean);
@@ -189,7 +192,8 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
                   <p className="admin-help">{[
                      book?.author ?? reviewed?.author ?? values.author, genreNames,
                      (reviewed?.isbn ?? values.isbn) && `ISBN: ${reviewed?.isbn ?? values.isbn}`,
-                     year && `Año: ${year}`, pages && `${pages} páginas`,
+                     year && `Año: ${year}`, releaseDate && `Novedades: ${releaseDate}`,
+                     subgenre && `Subgénero: ${subgenre}`, pages && `${pages} páginas`,
                      !!stores.length && `Enlaces: ${stores.join(", ")}`, reviewed?.featured && "Destacado",
                      (reviewed?.rating ?? values.rating) && `Puntuación: ${reviewed?.rating ?? values.rating}`,
                      values.coverUrl && "Portada incluida",
