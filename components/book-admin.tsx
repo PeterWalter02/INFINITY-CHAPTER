@@ -5,6 +5,7 @@ import Link from "next/link";
 import { additionalGenreIds, bookGenreIds, bookHref, countBooksByGenre, coverTones, genreIcons, genreTones, getGenre, hasBookGenre, literaryToneLabels, readingStoreKeys, readingStores, type CatalogBook, type CoverTone, type Genre, type GenreIcon, type GenreTone } from "../data/catalog";
 import { coverExtensions, validateCover } from "../data/book-cover-files";
 import { copyOpenLibraryCover, openLibraryCover, requestBookLookup, type BookLookupResult, type LookupMetadata } from "../data/book-lookup";
+import { isPromotedGenre, promotedGenres } from "../data/promoted-genres";
 import { DuplicateBookIsbnError } from "../data/supabase-catalog";
 import { AdminBookCompletion } from "./admin-book-completion";
 import { AdminBookImport } from "./admin-book-import";
@@ -23,7 +24,7 @@ const adminSections = [
 
 type AdminSection = (typeof adminSections)[number]["id"];
 
-const iconLabels: Record<GenreIcon, string> = {
+const iconLabels: Partial<Record<GenreIcon, string>> = {
   sparkles: "Destellos",
   heart: "Corazón",
   key: "Llave",
@@ -452,7 +453,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
                   </div>
                 </fieldset>
                 <div className="admin-field-row">
-                  <label>Subgénero (opcional)<input value={draft.subgenre ?? ""} maxLength={60} placeholder="P. ej., Manga" onChange={(event) => setDraft({ ...draft, subgenre: event.target.value || null })} /></label>
+                  <label>Nota de subgénero (opcional)<input value={draft.subgenre ?? ""} maxLength={60} placeholder="Solo si necesitas un matiz" onChange={(event) => setDraft({ ...draft, subgenre: event.target.value || null })} /></label>
                   <label>Fecha para Novedades<input type="date" min="1000-01-01" max="9999-12-31" value={draft.releaseDate ?? ""}
                     aria-describedby="admin-release-help" onChange={(event) => setDraft({ ...draft, releaseDate: event.target.value || null })} /></label>
                 </div>
@@ -572,7 +573,7 @@ export function BookAdmin({ initialBookId }: { initialBookId?: string }) {
                   <div className="admin-field">
                     <label htmlFor="admin-genre-icon">Icono</label>
                     <select id="admin-genre-icon" value={genreDraft.icon} onChange={(event) => setGenreDraft({ ...genreDraft, icon: event.target.value as GenreIcon })}>
-                      {genreIcons.map((icon) => <option key={icon} value={icon}>{iconLabels[icon]}</option>)}
+                      {genreIcons.map((icon) => <option key={icon} value={icon}>{isPromotedGenre(icon) ? `${promotedGenres[icon].emoji} ${promotedGenres[icon].name}` : iconLabels[icon]}</option>)}
                     </select>
                   </div>
                   <div className="admin-field">

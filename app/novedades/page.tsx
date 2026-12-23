@@ -5,6 +5,7 @@ import { Header } from "../../components/header";
 import { Icon } from "../../components/icon";
 import { bookHref, genres as defaultGenres, getGenre, type CatalogBook, type Genre } from "../../data/catalog";
 import { editorialReleases, formatReleaseDate } from "../../data/editorial-releases";
+import { promotedGenreStyle } from "../../data/promoted-genres";
 import { listGenres, listReleaseBooks } from "../../data/supabase-catalog";
 import { ReleaseCover } from "./release-cover";
 import "./releases.css";
@@ -37,7 +38,7 @@ function monthLabel(month: string) {
 function ReleaseCard({ release, genres }: { release: ReleaseCardData; genres: readonly Genre[] }) {
   const genre = getGenre(release.genre, genres);
   return (
-    <article className={`release-card tone--${genre.tone}`}>
+    <article className={`release-card tone--${genre.tone}`} style={promotedGenreStyle(genre.tone)}>
       <ReleaseCover bookId={release.id} initialCover={release.coverImage} icon={genre.icon} />
       <div className="release-card-body">
         <p className="release-card-genre">{genre.name}{release.subgenre && <span> · {release.subgenre}</span>}</p>

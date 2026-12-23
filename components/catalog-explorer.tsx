@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { countBooksByGenre, hasBookGenre, prideGenreId } from "../data/catalog";
+import { promotedGenreStyle } from "../data/promoted-genres";
 import { BookCard } from "./book-card";
 import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
@@ -78,6 +79,7 @@ export function CatalogExplorer() {
             return (
               <li key={item.id}>
                 <button type="button" className={`genre-tile tone--${item.tone}${pride ? " pride-surface" : ""}`}
+                  style={promotedGenreStyle(item.tone)}
                   aria-pressed={activeGenre?.id === item.id} aria-controls="destacados" onClick={() => setGenre(genre === item.id ? null : item.id)}>
                   <Icon name={pride ? "rainbow" : item.icon} className="genre-icon" />
                   <span className="genre-tile-copy">{item.name}{status === "ready" && <small>{count} {count === 1 ? "libro" : "libros"}</small>}</span>

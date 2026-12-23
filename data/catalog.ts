@@ -1,6 +1,10 @@
+import { promotedGenreIds, promotedGenres, type PromotedGenreId } from "./promoted-genres";
+
 export const genreIcons = ["sparkles", "heart", "key", "orbit", "waves", "bolt", "moon", "sun", "arch", "leaf", "book", "comedia", "teatral", "poetico", "rainbow",
-  "compass", "community", "masks", "bookmark", "columns", "brain"] as const;
+  "compass", "community", "masks", "bookmark", "columns", "brain", ...promotedGenreIds] as const;
 export type GenreIcon = (typeof genreIcons)[number];
+
+const promotedToneLabels = Object.fromEntries(promotedGenreIds.map((id) => [id, `Paleta: ${promotedGenres[id].name}`])) as Record<PromotedGenreId, string>;
 
 export const literaryToneLabels = {
   terracotta: "Terracota",
@@ -10,6 +14,7 @@ export const literaryToneLabels = {
   denim: "Azul tinta",
   periwinkle: "Bígaro",
   vellum: "Pergamino",
+  ...promotedToneLabels,
 } as const;
 
 export const genreTones = ["sage", "rose", "slate", "lilac", "blue", "sand", "wine", "sunshine", "clay", "mint",
