@@ -1,8 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
-import { additionalGenreIds, coverTones, genreIcons, genreTones, httpsUrl, readingStoreKeys, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type CoverTone, type Genre, type ReadingLinks } from "./catalog";
+import { additionalGenreIds, bookGenreIds, coverTones, genreIcons, genreTones, httpsUrl, readingStoreKeys, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type CoverTone, type Genre, type ReadingLinks } from "./catalog";
 import { normalizeIsbn } from "./isbn";
 import { coverExtension, maxCoverSize } from "./book-cover-files";
 import type { CompletionPatch } from "./book-completion";
+import type { ImportUpdate } from "./book-import";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -356,6 +357,79 @@ export async function persistBookCompletion(original: CatalogBook, patch: Comple
   if (error) throw new Error("No se pudo guardar el libro. Comprueba la conexión y las migraciones del catálogo.");
   if (!data) throw changed();
   return { book: toBook(data), coverError };
+}
+
+const importUpdateColumns = {
+  isbn: "isbn", publisher: "publisher", publicationYear: "publication_year", pageCount: "page_count",
+  language: "language", synopsis: "synopsis", rating: "rating", ratingSourceUrl: "rating_source_url",
+} as const;
+
+export async function persistImportUpdate(original: CatalogBook, update: ImportUpdate, cover: BookCoverUpload) {
+  const db = client();
+  await requireEditor(db);
+  const table = () => db.from("books");
+  const { data: row, error: loadError } = await table().select(bookColumns).eq("id", original.id).maybeSingle();
+  if (loadError || !row) throw new Error("No se pudo leer el libro o ya no existe en el catálogo.");
+  let book = toBook(row);
+  const changed = () => new Error("El libro cambió después de la vista previa. Vuelve a subir el CSV antes de actualizarlo.");
+  if (book.title !== original.title || book.author !== original.author || book.genre !== original.genre) throw changed();
+
+  const values: Record<string, string | number | ReadingLinks> = {};
+  const guards = new Set<string>(["title", "author", "genre"]);
+  for (const field of Object.keys(importUpdateColumns) as (keyof typeof importUpdateColumns)[]) {
+    const value = update[field];
+    if (value === undefined) continue;
+    const current = book[field];
+    if (current !== undefined && current !== null && current !== "") throw changed();
+    guards.add(importUpdateColumns[field]);
+    values[importUpdateColumns[field]] = value;
+  }
+  if (update.readingLinks) {
+    const mergedLinks: ReadingLinks = { ...update.readingLinks, ...row.reading_links };
+    if (JSON.stringify(mergedLinks) !== JSON.stringify(row.reading_links ?? {})) {
+      values.reading_links = mergedLinks;
+      guards.add("reading_links");
+    }
+  }
+  const currentGenres = bookGenreIds(book);
+  const newGenres = (update.additionalGenreIds ?? []).filter((id) => !currentGenres.includes(id));
+  let coverError: string | undefined;
+  if (!book.coverPath && !book.coverImage && (update.coverUrl || update.coverPath)) {
+    try {
+      const coverFile = typeof cover === "function" ? await cover() : cover;
+      if (coverFile) {
+        values.cover_image = await uploadBookCover(db, original.id, coverFile);
+        guards.add("cover_image");
+      }
+    } catch (error) {
+      coverError = error instanceof Error ? error.message : "No se pudo subir la portada.";
+    }
+  }
+  if (!Object.keys(values).length && !newGenres.length) return { book, coverError };
+
+  if (Object.keys(values).length) {
+    let query = table().update(values).eq("id", original.id);
+    for (const column of guards) {
+      const value = row[column];
+      query = value == null ? query.is(column, null) : query.eq(column, column === "reading_links" ? JSON.stringify(value) : value);
+    }
+    const { data, error } = await query.select(bookColumns).maybeSingle();
+    if (error?.code === "23505" && update.isbn) await checkDuplicateIsbn(update.isbn, original.id);
+    if (error) throw new Error("No se pudo actualizar el libro. Comprueba la conexión y las migraciones del catálogo.");
+    if (!data) throw changed();
+    book = toBook(data);
+  }
+  if (newGenres.length) {
+    const { error } = await db.from("book_genres").upsert(
+      newGenres.map((genre_id) => ({ book_id: original.id, genre_id })),
+      { onConflict: "book_id,genre_id", ignoreDuplicates: true },
+    );
+    if (error) throw new Error("No se pudieron añadir los géneros adicionales. Comprueba la conexión y las migraciones del catálogo.");
+    const { data, error: reloadError } = await table().select(bookColumns).eq("id", original.id).maybeSingle();
+    if (reloadError || !data) throw new Error("No se pudo comprobar el libro actualizado.");
+    book = toBook(data);
+  }
+  return { book, coverError };
 }
 
 export async function removeBook(id: string) {

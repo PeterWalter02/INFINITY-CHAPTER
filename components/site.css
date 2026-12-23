@@ -13,7 +13,7 @@
 
 .site-header { position: relative; z-index: 2; border-block-end: 1px solid color-mix(in srgb, var(--forest) 28%, transparent); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--header-green) url("/lecturas/papel.svg"); }
 .header-inner { position: relative; min-height: 68px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; }
-.brand { display: inline-flex; align-items: center; gap: 8px; width: fit-content; color: var(--forest); font: 500 clamp(1.34rem, 2.45vw, 2rem)/1 var(--font-editorial); letter-spacing: -.055em; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; gap: 8px; width: fit-content; color: var(--forest); font: 500 clamp(1.34rem, 2.45vw, 2rem)/1 var(--font-editorial); letter-spacing: -.02em; white-space: nowrap; }
 .brand-mark { width: 36px; aspect-ratio: 1; flex: none; background: currentColor; mask-position: center; mask-size: contain; mask-repeat: no-repeat; }
 .primary-nav { grid-column: 2; grid-row: 1; justify-self: center; }
 .primary-nav ul { display: flex; align-items: center; gap: clamp(13px, 1.5vw, 24px); }

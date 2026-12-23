@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { downloadImportCover } from "../data/book-cover-files";
-import { assessImportRows, importFieldKeys, importFields, maxImportBytes, maxImportRows, resolveImportGenre, type ImportField, type ImportPreview } from "../data/book-import";
+import { assessImportRows, importFieldKeys, importFields, maxImportBytes, maxImportRows, previewImportUpdate, resolveImportGenre, type ImportAssessment, type ImportField, type ImportPreview } from "../data/book-import";
 import { bookGenreIds, getGenre, readingStoreKeys, readingStores, type CatalogBook } from "../data/catalog";
-import { listBooks, persistBook, publicBookCoverUrl } from "../data/supabase-catalog";
+import { listBooks, persistBook, persistImportUpdate, publicBookCoverUrl } from "../data/supabase-catalog";
 import { useCatalog } from "./catalog-provider";
 import { Icon } from "./icon";
 
@@ -27,10 +27,12 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
     const savedBooks = Object.values(saved);
     const known = new Map([...books, ...savedBooks].map((book) => [book.id, book]));
     const pending = preview?.rows.filter(({ line }) => !saved[line]) ?? [];
-    return new Map(assessImportRows(pending, genres, [...known.values()]).map((result) => [result.row.line, result]));
+    return new Map<number, ImportAssessment>(assessImportRows(pending, genres, [...known.values()]).map((result) => [result.row.line, result]));
   }, [books, genres, preview, saved]);
-  const ready = [...assessment.values()].filter((result) => result.book);
+  const ready = [...assessment.values()].filter((result) => result.status !== "review");
   const withheld = assessment.size - ready.length;
+  const createCount = ready.filter((result) => result.status === "create").length;
+  const updateCount = ready.length - createCount;
 
   useEffect(() => {
     if (!saving) return;
@@ -87,7 +89,11 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
   async function saveReadyRows() {
     if (busy || !ready.length) return;
     const excluded = withheld ? ` Se dejarán fuera ${withheld} ${withheld === 1 ? "fila" : "filas"} con incidencias.` : "";
-    if (!window.confirm(`¿Añadir ${ready.length} ${ready.length === 1 ? "libro" : "libros"} al catálogo?${excluded}`)) return;
+    const actions = [
+      createCount ? `añadir ${createCount} ${createCount === 1 ? "libro" : "libros"}` : "",
+      updateCount ? `completar ${updateCount} ${updateCount === 1 ? "libro" : "libros"} existentes` : "",
+    ].filter(Boolean);
+    if (!window.confirm(`¿${actions.join(" y ")} en el catálogo?${excluded}`)) return;
 
     setProgress({ done: 0, total: ready.length });
     setSaveErrors({});
@@ -98,12 +104,18 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
       // Recheck the confirmed rows against a fresh snapshot before writing. Supabase still enforces the unique ISBN on insert.
       const latest = await listBooks(AbortSignal.timeout(10000));
       const checked = assessImportRows(ready.map(({ row }) => row), genres, latest);
-      for (const [index, { row, book, coverUrl, coverPath, issues }] of checked.entries()) {
+      for (const [index, { row, book, existing, update, coverUrl, coverPath, issues }] of checked.entries()) {
         try {
-          if (!book) throw new Error(issues.join(" "));
+          if (checked[index].status === "review") throw new Error(issues.join(" ") || "No se pudo guardar esta fila.");
           const source = coverUrl ?? (coverPath ? publicBookCoverUrl(coverPath) : undefined);
-          const result = await persistBook(book, source ? () => downloadImportCover(source) : null);
-          setSaved((current) => ({ ...current, [row.line]: result }));
+          const cover = source ? () => downloadImportCover(source) : null;
+          const savedBook = book
+            ? await persistBook(book, cover)
+            : existing && update
+              ? (await persistImportUpdate(existing, update, cover)).book
+              : undefined;
+          if (!savedBook) throw new Error("No se pudo guardar esta fila.");
+          setSaved((current) => ({ ...current, [row.line]: savedBook }));
           imported++;
         } catch (reason) {
           const message = reason instanceof Error ? reason.message : "No se pudo guardar esta fila.";
@@ -126,6 +138,7 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
       <p className="admin-help">En Excel, guarda la hoja como «CSV UTF-8». Puedes subir hasta {maxImportRows} filas y 512 KB por archivo.</p>
       <p className="admin-help">La columna opcional <code>generos_adicionales</code> admite nombres o identificadores separados por <code>|</code>.</p>
       <p className="admin-help"><code>reading_links</code> admite un objeto JSON con enlaces a Goodreads, Fnac, Casa del Libro, Amazon o Kindle.</p>
+      <p className="admin-help">Si una fila coincide por título y autoría con un libro del catálogo, se marca como «Actualizar»: solo rellena campos vacíos, añade géneros y enlaces nuevos sin sobrescribir los existentes.</p>
       <div className="admin-fields admin-import-upload">
         <label>Archivo CSV
           <input type="file" accept=".csv,text/csv" disabled={busy} onChange={(event) => {
@@ -145,33 +158,41 @@ export function AdminBookImport({ token, onEdit }: { token?: string; onEdit: (bo
       {!!preview?.rows.length && (
         <>
           <div className="admin-import-actions">
-            <p className="admin-help">Listas: {ready.length} · Con incidencias: {withheld} · Guardadas: {Object.keys(saved).length}</p>
+            <p className="admin-help">Listas: {createCount} · Actualizar: {updateCount} · Con incidencias: {withheld} · Guardadas: {Object.keys(saved).length}</p>
             <button type="button" className="primary-button" disabled={busy || !ready.length} onClick={() => void saveReadyRows()}>
-              <Icon name="check" /> {ready.length === 1 ? "Importar 1 libro" : `Importar ${ready.length} libros`}
+              <Icon name="check" /> {createCount && updateCount ? `Importar ${createCount} y completar ${updateCount}`
+                : updateCount ? `Completar ${updateCount} ${updateCount === 1 ? "libro" : "libros"}`
+                  : `Importar ${createCount} ${createCount === 1 ? "libro" : "libros"}`}
             </button>
           </div>
           <ol className="admin-import-rows" role="list" aria-label="Vista previa de libros">
             {preview.rows.map(({ line, values }) => {
               const book = saved[line];
+              const item = assessment.get(line);
               const genre = resolveImportGenre(values.genre ?? "", genres);
-              const reviewed = book ?? assessment.get(line)?.book;
-               const genreNames = reviewed ? bookGenreIds(reviewed).map((id) => getGenre(id, genres).name).join(" · ")
-                 : [genre?.name ?? values.genre, values.additionalGenres].filter(Boolean).join(" · ");
+              const reviewed = book ?? (item?.status === "update" && item.existing && item.update
+                ? previewImportUpdate(item.existing, item.update) : item?.book);
+              const genreNames = reviewed ? bookGenreIds(reviewed).map((id) => getGenre(id, genres).name).join(" · ")
+                : [genre?.name ?? values.genre, values.additionalGenres].filter(Boolean).join(" · ");
               const year = reviewed?.publicationYear ?? values.publicationYear;
               const pages = reviewed?.pageCount ?? values.pageCount;
               const stores = readingStoreKeys.filter((store) => reviewed?.readingLinks?.[store]).map((store) => readingStores[store].name);
-               const issues = [...(assessment.get(line)?.issues ?? []), saveErrors[line]].filter(Boolean);
+              const issues = [...(item?.issues ?? []), saveErrors[line]].filter(Boolean);
+              const status = book ? "Guardada" : issues.length ? "Revisar" : item?.status === "update" ? "Actualizar" : "Lista";
+              const statusClass = issues.length ? "admin-import-issue" : item?.status === "update" ? "admin-import-update" : "admin-import-ok";
               return (
                 <li key={line} className="admin-import-row">
                   <div className="admin-import-row-heading">
-                    <h3>Fila {line} · {book?.title ?? (values.title || "Sin título")}</h3>
-                    <span className={issues.length ? "admin-import-issue" : "admin-import-ok"}>{book ? "Guardada" : issues.length ? "Revisar" : "Lista"}</span>
+                    <h3>Fila {line} · {book?.title ?? reviewed?.title ?? (values.title || "Sin título")}</h3>
+                    <span className={statusClass}>{status}</span>
                   </div>
                   <p className="admin-help">{[
-                     book?.author ?? values.author, genreNames, values.isbn && `ISBN: ${values.isbn}`,
+                     book?.author ?? reviewed?.author ?? values.author, genreNames,
+                     (reviewed?.isbn ?? values.isbn) && `ISBN: ${reviewed?.isbn ?? values.isbn}`,
                      year && `Año: ${year}`, pages && `${pages} páginas`,
                      !!stores.length && `Enlaces: ${stores.join(", ")}`, reviewed?.featured && "Destacado",
-                     values.rating && `Puntuación: ${values.rating}`, values.coverUrl && "Portada incluida",
+                     (reviewed?.rating ?? values.rating) && `Puntuación: ${reviewed?.rating ?? values.rating}`,
+                     values.coverUrl && "Portada incluida",
                   ].filter(Boolean).join(" · ") || "Faltan datos del libro."}</p>
                   {!!issues.length && <ul className="admin-import-errors">{issues.map((message, index) => <li key={index}>{message}</li>)}</ul>}
                   {book ? <button className="text-action" type="button" disabled={busy} onClick={() => onEdit(book)}>Editar libro guardado</button> : (
