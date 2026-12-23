@@ -36,6 +36,10 @@ En **Admin → Usuarios** (`/admin/usuarios`) puedes consultar las cuentas, su f
 
 Inicia sesión y guarda un libro desde su ficha. En **Mi biblioteca** puedes organizar tus lecturas en **Para leer**, **Leyendo** y **Leídos**. Consulta los [pasos de activación en Supabase](documentación/2026-12-22-mi-biblioteca.md).
 
+## Novedades editoriales
+
+En **Novedades** (`/novedades`) puedes consultar lanzamientos recientes en español por mes, con su género y la ficha donde se verificó la fecha. Consulta la [guía de actualización de la selección](documentación/2026-12-23-novedades-editoriales.md).
+
 ## Comprobaciones
 
 | Comando | Uso |

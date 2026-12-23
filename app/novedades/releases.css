@@ -1,0 +1,79 @@
+.releases-main { padding-block: clamp(36px, 7vw, 88px) var(--section-gap); }
+.releases-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 22px 34px;
+  padding: clamp(20px, 5vw, 58px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(125deg, var(--surface), var(--sage));
+}
+.releases-intro h1 {
+  font: 500 clamp(2.35rem, 6vw, 5.3rem)/.99 var(--font-editorial);
+  letter-spacing: -.05em;
+  overflow-wrap: anywhere;
+}
+.releases-intro h1 em { color: var(--forest); }
+.releases-description { max-width: 53ch; margin-block-start: 16px; color: var(--muted); line-height: 1.65; }
+.releases-stamp { display: flex; align-items: center; gap: .6rem; color: var(--forest); font-size: .85rem; font-weight: 800; }
+.releases-stamp strong { font: 500 2rem/1 var(--font-editorial); }
+.releases-months ul { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 20px; }
+.releases-months a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--forest);
+  font-size: .85rem;
+  font-weight: 800;
+}
+.releases-months a:hover { background: var(--sage); }
+.releases-month { margin-block-start: clamp(34px, 5vw, 60px); }
+.releases-month h2 { margin-block-end: 16px; }
+.releases-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; }
+.release-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 19px);
+  height: 100%;
+  padding: clamp(14px, 2vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.release-card-mark {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 48px;
+  aspect-ratio: 3 / 4;
+  border: 1px solid color-mix(in srgb, var(--tone-ink) 35%, transparent);
+  border-radius: 3px 8px 8px 3px;
+  box-shadow: inset 4px 0 color-mix(in srgb, var(--tone-ink) 18%, transparent);
+  background: var(--tone);
+  color: var(--tone-ink);
+}
+.release-card-body { display: flex; flex-direction: column; align-items: flex-start; }
+.release-card-genre { color: var(--tone-ink); font-size: .75rem; font-weight: 800; }
+.release-card h3 { margin-block: 4px; font: 500 1.35rem/1.1 var(--font-editorial); overflow-wrap: anywhere; }
+.release-card-author { font-size: .86rem; }
+.release-card time { margin-block: auto 0; padding-block-start: 10px; color: var(--muted); font-size: .8rem; }
+.release-source {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  color: var(--forest);
+  font-size: .82rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.release-source svg { width: 15px; height: 15px; }
+.release-source:hover { color: var(--gold); }
+.releases-note { margin-block-start: 28px; color: var(--muted); font-size: .85rem; line-height: 1.5; }
