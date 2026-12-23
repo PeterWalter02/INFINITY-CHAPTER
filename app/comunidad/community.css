@@ -1,0 +1,22 @@
+﻿.community-main { padding-block: clamp(28px, 6vw, 72px); }
+.community-intro { max-width: 44rem; margin-block-end: 28px; }
+.community-intro > p:last-child { margin-block-start: 10px; color: var(--muted); font-size: 1rem; line-height: 1.65; }
+.community-section-title { font: 500 clamp(1.55rem, 3vw, 2.35rem)/1.08 var(--font-editorial); letter-spacing: -.035em; }
+.community-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-block-start: 16px; list-style: none; }
+.community-card { padding: clamp(18px, 2.5vw, 28px); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface) url("/lecturas/papel.svg"); }
+.community-card-icon { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--sage); color: var(--forest); }
+.community-card-icon svg { width: 22px; height: 22px; }
+.community-status { display: inline-flex; align-items: center; min-height: 28px; margin-block-start: 14px; padding: 0 10px; border-radius: 999px; background: var(--sand); color: var(--sand-ink); font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.community-card h3 { margin-block-start: 10px; font: 500 1.7rem/1.1 var(--font-editorial); letter-spacing: -.03em; }
+.community-card p:last-child { margin-block-start: 8px; color: var(--muted); line-height: 1.65; }
+.community-rules { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 18px 28px; align-items: start; margin-block-start: clamp(28px, 5vw, 52px); padding: clamp(18px, 3vw, 30px); border: 1px solid color-mix(in srgb, var(--forest) 16%, var(--line)); border-radius: var(--radius-md); background: color-mix(in srgb, var(--sage) 45%, var(--paper)); }
+.community-rules .eyebrow { margin-block-end: 8px; color: var(--forest-light); }
+.community-rules-copy > p:last-child { margin-block-start: 10px; max-width: 38ch; color: var(--muted); line-height: 1.65; }
+.community-rules-list { display: grid; gap: 10px; list-style: none; }
+.community-rules-list li { display: flex; gap: 10px; align-items: start; padding: 12px 0; border-block-end: 1px solid color-mix(in srgb, var(--forest) 14%, transparent); color: var(--ink); line-height: 1.55; }
+.community-rules-list li:last-child { padding-block-end: 0; border-block-end: 0; }
+.community-rules-list svg { width: 18px; height: 18px; flex: none; margin-block-start: 2px; color: var(--forest); }
+
+@media (max-width: 760px) {
+  .community-grid, .community-rules { grid-template-columns: minmax(0, 1fr); }
+}
