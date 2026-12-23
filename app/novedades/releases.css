@@ -60,10 +60,11 @@
 }
 .release-card-body { display: flex; flex-direction: column; align-items: flex-start; }
 .release-card-genre { color: var(--tone-ink); font-size: .75rem; font-weight: 800; }
+.release-card-genre span { color: var(--muted); font-weight: 600; }
 .release-card h3 { margin-block: 4px; font: 500 1.35rem/1.1 var(--font-editorial); overflow-wrap: anywhere; }
 .release-card-author { font-size: .86rem; }
 .release-card time { margin-block: auto 0; padding-block-start: 10px; color: var(--muted); font-size: .8rem; }
-.release-source {
+.release-link {
   display: inline-flex;
   align-items: center;
   gap: .35rem;
@@ -74,6 +75,6 @@
   text-decoration: underline;
   text-underline-offset: .18em;
 }
-.release-source svg { width: 15px; height: 15px; }
-.release-source:hover { color: var(--gold); }
+.release-link svg { width: 15px; height: 15px; }
+.release-link:hover { color: var(--gold); }
 .releases-note { margin-block-start: 28px; color: var(--muted); font-size: .85rem; line-height: 1.5; }
