@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Brand } from "./brand";
 import { Icon } from "./icon";
 
@@ -15,6 +16,7 @@ export function Footer({ onHomePage = true }: { onHomePage?: boolean }) {
             <p className="eyebrow">ENCUENTRA TU HISTORIA</p>
             <a href={`${home}#generos`}>Explorar géneros</a>
             <a href={`${home}#destacados`}>Libros destacados</a>
+            <Link href="/novedades">Novedades editoriales</Link>
             <a href={`${home}#recomendaciones`}>Recomendaciones</a>
           </nav>
           <p className="footer-signature">Las buenas historias<br /> <em>no tienen final.</em></p>

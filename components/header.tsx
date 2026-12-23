@@ -8,8 +8,6 @@ import { useAuth } from "./auth-provider";
 import { Brand } from "./brand";
 import { Icon } from "./icon";
 
-const pendingSections = ["Novedades", "Comunidad"];
-
 function HeaderAvatar({ src }: { src: string }) {
   const [failed, setFailed] = useState(false);
   return failed ? <Icon name="user" /> : (
@@ -17,7 +15,9 @@ function HeaderAvatar({ src }: { src: string }) {
   );
 }
 
-export function Header({ isAdmin = false, onHomePage = !isAdmin, onLibraryPage = false }: { isAdmin?: boolean; onHomePage?: boolean; onLibraryPage?: boolean }) {
+export function Header({ isAdmin = false, onHomePage = !isAdmin, onLibraryPage = false, onReleasesPage = false }: {
+  isAdmin?: boolean; onHomePage?: boolean; onLibraryPage?: boolean; onReleasesPage?: boolean;
+}) {
   const { session, access, profile } = useAuth();
   const [panel, setPanel] = useState<"menu" | "profile" | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -65,9 +65,8 @@ export function Header({ isAdmin = false, onHomePage = !isAdmin, onLibraryPage =
             <li><a href={`${home}#inicio`} aria-current={home ? undefined : "page"} onClick={() => setPanel(null)}>Inicio</a></li>
             <li><a href={`${home}#generos`} onClick={() => setPanel(null)}>Explorar</a></li>
             <li className="mobile-search"><a href={`${home}#buscar-libros`} onClick={() => setPanel(null)}>Buscar libros</a></li>
-            {pendingSections.map((section) => (
-              <li key={section}><span className="pending-link">{section}<small>Próximamente</small></span></li>
-            ))}
+            <li><Link href="/novedades" aria-current={onReleasesPage ? "page" : undefined} onClick={() => setPanel(null)}>Novedades</Link></li>
+            <li><span className="pending-link">Comunidad<small>Próximamente</small></span></li>
             <li><Link href="/biblioteca" aria-current={onLibraryPage ? "page" : undefined} onClick={() => setPanel(null)}>Mi biblioteca</Link></li>
           </ul>
         </nav>
