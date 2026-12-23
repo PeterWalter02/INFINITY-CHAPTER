@@ -1,5 +1,20 @@
 begin;
 
+-- Some databases already propose sage for Fantasy but still reject it on books.
+-- Extend their existing palette without recoloring any saved covers.
+do $$
+declare
+  tone_rule text;
+begin
+  select pg_get_expr(conbin, conrelid) into strict tone_rule
+  from pg_constraint where conrelid = 'public.books'::regclass and conname = 'books_tone_check' and contype = 'c';
+  if position('''sage''' in tone_rule) = 0 then
+    alter table public.books drop constraint books_tone_check;
+    execute format('alter table public.books add constraint books_tone_check check ((%s) or tone = %L)', tone_rule, 'sage');
+  end if;
+end;
+$$;
+
 alter table public.books
   add column release_date date check (release_date between date '1000-01-01' and date '9999-12-31'),
   add column subgenre text check (char_length(btrim(subgenre)) between 1 and 60);
