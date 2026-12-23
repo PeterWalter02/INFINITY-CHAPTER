@@ -1,4 +1,4 @@
-import { additionalGenreIds, coverTones, httpsUrl, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type CoverTone, type Genre, type GenreId, type ReadingLinks, type ReadingStore } from "./catalog";
+import { additionalGenreIds, coverTones, httpsUrl, isReleaseDate, readingStores, readingUrl, withBookLinkScheme, type CatalogBook, type CoverTone, type Genre, type GenreId, type ReadingLinks, type ReadingStore } from "./catalog";
 import { normalizeIsbn } from "./isbn";
 
 export const maxImportBytes = 512 * 1024;
@@ -9,9 +9,11 @@ export const importFields = {
   author: { label: "Autoría", header: "autoria" },
   genre: { label: "Género principal", header: "genero" },
   additionalGenres: { label: "Géneros adicionales (separados por |)", header: "generos_adicionales" },
+  subgenre: { label: "Subgénero", header: "subgenero" },
   isbn: { label: "ISBN", header: "isbn" },
   publisher: { label: "Editorial", header: "editorial" },
   publicationYear: { label: "Año de publicación", header: "anio" },
+  releaseDate: { label: "Fecha para Novedades (AAAA-MM-DD)", header: "fecha_novedad" },
   pageCount: { label: "Páginas", header: "paginas" },
   language: { label: "Idioma", header: "idioma" },
   synopsis: { label: "Sinopsis", header: "sinopsis" },
@@ -65,6 +67,14 @@ function parseReadingLinks(value: string, issues: string[]): ReadingLinks | unde
 
 const storedCoverPath = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\.(?:jpg|png|webp)$/;
 
+function parseImportReleaseDate(value: string, issues: string[]) {
+  if (!value) return;
+  const spanishDate = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
+  const date = spanishDate ? `${spanishDate[3]}-${spanishDate[2].padStart(2, "0")}-${spanishDate[1].padStart(2, "0")}` : value;
+  if (isReleaseDate(date)) return date;
+  issues.push("Fecha para Novedades: indica una fecha válida en formato AAAA-MM-DD o DD/MM/AAAA.");
+}
+
 function prepareRow(row: ImportRow, genres: readonly Genre[]) {
   const { values } = row;
   const issues: string[] = [];
@@ -103,6 +113,8 @@ function prepareRow(row: ImportRow, genres: readonly Genre[]) {
   if (rawIsbn && !isbn) issues.push("ISBN: introduce un ISBN-10 o ISBN-13 válido, o déjalo vacío.");
   const publisher = text("publisher", 200) || undefined;
   const publicationYear = number("publicationYear", 9999);
+  const releaseDate = parseImportReleaseDate(values.releaseDate?.trim() ?? "", issues);
+  const subgenre = text("subgenre", 60) || undefined;
   const pageCount = number("pageCount", 1000000);
   const language = text("language", 60) || undefined;
   const synopsis = text("synopsis", 2500) || undefined;
@@ -127,7 +139,7 @@ function prepareRow(row: ImportRow, genres: readonly Genre[]) {
   const book: CatalogBook | undefined = !issues.length && genre ? {
     id: "", title, author, genre: genre.id, tone: tone ?? genre.defaultCoverTone, featured,
     additionalGenreIds: additionalGenreIds(genre.id, additionalIds),
-    isbn, publisher, publicationYear, pageCount, language, synopsis, rating, ratingSourceUrl, readingLinks,
+    isbn, publisher, publicationYear, releaseDate, subgenre, pageCount, language, synopsis, rating, ratingSourceUrl, readingLinks,
   } : undefined;
   return { book, coverUrl, coverPath, issues };
 }
@@ -138,6 +150,8 @@ export type ImportUpdate = {
   isbn?: string;
   publisher?: string;
   publicationYear?: number;
+  releaseDate?: string;
+  subgenre?: string;
   pageCount?: number;
   language?: string;
   synopsis?: string;
@@ -165,6 +179,8 @@ export function buildImportUpdate(existing: CatalogBook, draft: CatalogBook, cov
   if (!existing.isbn?.trim() && draft.isbn) update.isbn = draft.isbn;
   if (!existing.publisher?.trim() && draft.publisher) update.publisher = draft.publisher;
   if (existing.publicationYear === undefined && draft.publicationYear !== undefined) update.publicationYear = draft.publicationYear;
+  if (!existing.releaseDate && draft.releaseDate) update.releaseDate = draft.releaseDate;
+  if (!existing.subgenre?.trim() && draft.subgenre) update.subgenre = draft.subgenre;
   if (existing.pageCount === undefined && draft.pageCount !== undefined) update.pageCount = draft.pageCount;
   if (!existing.language?.trim() && draft.language) update.language = draft.language;
   if (!existing.synopsis?.trim() && draft.synopsis) update.synopsis = draft.synopsis;
@@ -189,6 +205,8 @@ export function previewImportUpdate(existing: CatalogBook, update: ImportUpdate)
     isbn: update.isbn ?? existing.isbn,
     publisher: update.publisher ?? existing.publisher,
     publicationYear: update.publicationYear ?? existing.publicationYear,
+    releaseDate: update.releaseDate ?? existing.releaseDate,
+    subgenre: update.subgenre ?? existing.subgenre,
     pageCount: update.pageCount ?? existing.pageCount,
     language: update.language ?? existing.language,
     synopsis: update.synopsis ?? existing.synopsis,

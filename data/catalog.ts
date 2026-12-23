@@ -111,6 +111,11 @@ export function bookHref(id: string) {
   return `/libros/${id}`;
 }
 
+export function isReleaseDate(value: string) {
+  return /^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))
+    && new Date(value).toISOString().slice(0, 10) === value;
+}
+
 export const ratingFormat = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 
 export type CatalogBook = {
