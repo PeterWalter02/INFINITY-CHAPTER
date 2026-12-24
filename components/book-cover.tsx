@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { hasBookGenre, prideGenreId, type CatalogBook, type GenreIcon } from "../data/catalog";
+import { isPromotedGenre, promotedGenreStyle } from "../data/promoted-genres";
 import { Icon } from "./icon";
 
 const motifs: Record<string, string> = {
@@ -22,9 +23,9 @@ const literaryMotifs = new Map<string, GenreIcon>([
 
 export function BookCover({ book }: { book: CatalogBook }) {
   const pride = hasBookGenre(book, prideGenreId);
-  const motif = literaryMotifs.get(book.genre);
+  const motif = book.genre === "infantil" ? "rocket" : isPromotedGenre(book.genre) ? book.genre : literaryMotifs.get(book.genre);
   return (
-    <div className={`book-cover cover--${book.tone}${pride ? " pride-cover" : ""}`} aria-hidden="true">
+    <div className={`book-cover cover--${book.tone}${pride ? " pride-cover" : ""}`} style={promotedGenreStyle(book.tone)} aria-hidden="true">
       {book.coverImage ? (
         <div className="cover-artwork">
           <Image src={book.coverImage} alt="" fill unoptimized />

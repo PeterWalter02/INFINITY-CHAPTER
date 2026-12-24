@@ -65,6 +65,7 @@
 .cover--denim { --cover-color: #557aa8; --cover-shadow: #2f4d75; --cover-ink: #fff7e9; }
 .cover--periwinkle { --cover-color: #8474ac; --cover-shadow: #5b4b83; --cover-ink: #fffaed; }
 .cover--vellum { --cover-color: #e0c895; --cover-shadow: #b4935f; --cover-ink: #3a2a19; }
+.cover--lime { --cover-color: #dce8a8; --cover-shadow: #a7ba61; --cover-ink: #2b3818; }
 .book-cover::before, .book-cover::after { content: ""; pointer-events: none; position: absolute; inset: 0; }
 .book-cover::before { z-index: -1; background: radial-gradient(circle, currentColor .45px, transparent .8px) 0 0 / 4px 4px; opacity: .21; }
 .book-cover::after { background: linear-gradient(90deg, #0004, transparent 3%, #fff4 4%, #0004 5%, transparent 8%); }

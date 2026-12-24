@@ -11,11 +11,14 @@ set local request.jwt.claim.sub = 'a0000000-0000-4000-8000-000000000031';
 do $$
 declare
   target public.books;
+  fixture_id constant uuid := 'b0000000-0000-4000-8000-000000000033';
   result jsonb;
 begin
-  select * into strict target from public.books where isbn = '9791388102622';
-  if target.release_date is null or target.subgenre is distinct from 'Manga' then
-    raise exception 'The manga was not migrated to the shared catalog';
+  perform public.save_catalog_release(fixture_id, true,
+    '{"title":"Ficha de prueba de novedades","author":"Autoría de prueba","genre":"ciencia-ficcion","tone":"violet","featured":false,"reading_links":{},"release_date":"2026-12-02","subgenre":"Nota de prueba"}', null);
+  select * into strict target from public.books where id = fixture_id;
+  if target.release_date is distinct from date '2026-12-02' or target.subgenre is distinct from 'Nota de prueba' then
+    raise exception 'Creating a book did not save its release fields';
   end if;
 
   result := public.save_catalog_release(target.id, false, to_jsonb(target) ||
@@ -44,7 +47,7 @@ set local request.jwt.claim.sub = 'a0000000-0000-4000-8000-000000000032';
 do $$
 begin
   begin
-    perform public.save_catalog_release((select id from public.books where isbn = '9791388102622'), false, '{}', null);
+    perform public.save_catalog_release('b0000000-0000-4000-8000-000000000033', false, '{}', null);
     raise exception 'A reader could edit a release';
   exception when insufficient_privilege then null;
   end;
@@ -53,7 +56,7 @@ end $$;
 set local role anon;
 do $$
 begin
-  if not exists (select 1 from public.books where isbn = '9791388102622' and title = 'Ficha editada' and genre = 'aventuras') then
+  if not exists (select 1 from public.books where id = 'b0000000-0000-4000-8000-000000000033' and title = 'Ficha editada' and genre = 'aventuras') then
     raise exception 'The published catalog does not reflect the edit';
   end if;
   begin

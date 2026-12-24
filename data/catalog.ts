@@ -1,15 +1,20 @@
+import { promotedGenreIds, promotedGenres, type PromotedGenreId } from "./promoted-genres";
+
 export const genreIcons = ["sparkles", "heart", "key", "orbit", "waves", "bolt", "moon", "sun", "arch", "leaf", "book", "comedia", "teatral", "poetico", "rainbow",
-  "compass", "community", "masks", "bookmark", "columns", "brain", "rocket"] as const;
+  "compass", "community", "masks", "bookmark", "columns", "brain", "rocket", ...promotedGenreIds] as const;
 export type GenreIcon = (typeof genreIcons)[number];
+
+const promotedToneLabels = Object.fromEntries(promotedGenreIds.map((id) => [id, `Paleta: ${promotedGenres[id].name}`])) as Record<PromotedGenreId, string>;
 
 export const literaryToneLabels = {
   terracotta: "Terracota",
   heather: "Malva rosado",
-  petrol: "Azul petr��leo",
-  carmine: "Carm��n",
+  petrol: "Azul petróleo",
+  carmine: "Carmín",
   denim: "Azul tinta",
-  periwinkle: "B��garo",
+  periwinkle: "Bígaro",
   vellum: "Pergamino",
+  ...promotedToneLabels,
 } as const;
 
 export const genreTones = ["sage", "rose", "slate", "lilac", "blue", "sand", "wine", "sunshine", "clay", "mint", "lime",
@@ -17,16 +22,16 @@ export const genreTones = ["sage", "rose", "slate", "lilac", "blue", "sand", "wi
 export type GenreTone = (typeof genreTones)[number];
 
 export const genres: readonly Genre[] = [
-  { id: "fantasia", name: "Fantas��a", icon: "sparkles", tone: "sage", defaultCoverTone: "sage" },
+  { id: "fantasia", name: "Fantasía", icon: "sparkles", tone: "sage", defaultCoverTone: "sage" },
   { id: "romance", name: "Romance", icon: "heart", tone: "rose", defaultCoverTone: "coral" },
   { id: "misterio", name: "Misterio", icon: "key", tone: "slate", defaultCoverTone: "ink" },
-  { id: "ciencia-ficcion", name: "Ciencia ficci��n", icon: "orbit", tone: "lilac", defaultCoverTone: "violet" },
+  { id: "ciencia-ficcion", name: "Ciencia ficción", icon: "orbit", tone: "lilac", defaultCoverTone: "violet" },
   { id: "drama", name: "Drama", icon: "waves", tone: "blue", defaultCoverTone: "ocean" },
   { id: "thriller", name: "Thriller", icon: "bolt", tone: "sand", defaultCoverTone: "amber" },
   { id: "terror", name: "Terror", icon: "moon", tone: "wine", defaultCoverTone: "burgundy" },
   { id: "juvenil", name: "Juvenil", icon: "sun", tone: "sunshine", defaultCoverTone: "gold" },
-  { id: "historica", name: "Novela hist��rica", icon: "arch", tone: "clay", defaultCoverTone: "sepia" },
-  { id: "no-ficcion", name: "No ficci��n", icon: "leaf", tone: "mint", defaultCoverTone: "teal" },
+  { id: "historica", name: "Novela histórica", icon: "arch", tone: "clay", defaultCoverTone: "sepia" },
+  { id: "no-ficcion", name: "No ficción", icon: "leaf", tone: "mint", defaultCoverTone: "teal" },
   { id: "infantil", name: "Infantil", icon: "rocket", tone: "lime", defaultCoverTone: "lime" },
 ];
 
@@ -39,12 +44,12 @@ export const coverTones = {
   coral: "Coral",
   ink: "Tinta",
   violet: "Violeta",
-  ocean: "Azul ocǸano",
-  amber: "�?mbar",
+  ocean: "Azul océano",
+  amber: "Ámbar",
   burgundy: "Granate",
   gold: "Dorado",
   sepia: "Sepia",
-  teal: "Verde petr��leo",
+  teal: "Verde petróleo",
   lime: "Verde lima",
   ...literaryToneLabels,
 };
