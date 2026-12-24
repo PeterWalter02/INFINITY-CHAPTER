@@ -3,6 +3,7 @@ import { Footer } from "../components/footer";
 import { Header } from "../components/header";
 import { HeroCarousel } from "../components/hero-carousel";
 import { Recommendations } from "../components/recommendations";
+import { ReaderRecommendations } from "../components/reader-recommendations";
 
 export default function Home() {
   return (
@@ -12,6 +13,7 @@ export default function Home() {
       <main id="contenido" tabIndex={-1}>
         <HeroCarousel />
         <CatalogExplorer />
+        <ReaderRecommendations />
         <Recommendations />
       </main>
       <Footer />

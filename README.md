@@ -36,6 +36,10 @@ En **Admin → Usuarios** (`/admin/usuarios`) puedes consultar las cuentas, su f
 
 Inicia sesión y guarda un libro desde su ficha. En **Mi biblioteca** puedes organizar tus lecturas en **Para leer**, **Leyendo** y **Leídos**. Consulta los [pasos de activación en Supabase](documentación/2026-12-22-mi-biblioteca.md).
 
+## Recomendado para ti
+
+Con sesión iniciada, la portada muestra **Recomendado para ti** a partir de las valoraciones de tu biblioteca y de gustos agregados de otras lectoras y lectores, sin revelar quién puntuó cada libro. Para activarla, aplica la [migración de recomendaciones](documentación/2026-12-24-recomendaciones-lectoras.md) en Supabase.
+
 ## Novedades editoriales
 
 En **Novedades** (`/novedades`) puedes consultar lanzamientos recientes en español y abrir sus fichas. Para editar la selección, abre **Admin → Libros** y guarda la **Fecha para Novedades** en la ficha. Consulta la [guía de activación en Supabase](documentación/2026-12-23-novedades-editoriales.md).
