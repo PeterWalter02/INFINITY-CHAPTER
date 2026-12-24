@@ -12,7 +12,7 @@ Las cuentas con permiso de administración del catálogo tienen acceso a **Bande
 
 ## Activación y permisos
 
-Aplica [`2026122401_community_forum.sql`](../supabase/migrations/2026122401_community_forum.sql) en desarrollo, con las migraciones de perfiles y permisos de catálogo ya aplicadas. El foro reutiliza Supabase Auth y la configuración actual del proyecto; no hay variables nuevas. En producción, confirma la aprobación y la posibilidad de recuperar la base antes de activar la migración. Mientras esté pendiente, la ruta del foro muestra un aviso y no permite publicar.
+Aplica [`2026122402_community_forum.sql`](../supabase/migrations/2026122402_community_forum.sql) en desarrollo, con las migraciones de perfiles y permisos de catálogo ya aplicadas. El foro reutiliza Supabase Auth y la configuración actual del proyecto; no hay variables nuevas. En producción, confirma la aprobación y la posibilidad de recuperar la base antes de activar la migración. Mientras esté pendiente, la ruta del foro muestra un aviso y no permite publicar.
 
 PostgreSQL verifica la cuenta y el permiso de moderación en cada escritura. Las tablas tienen RLS; la lectura pública solo incluye contenido visible y el nombre de usuario público, nunca el correo, los IDs de las cuentas ni las denuncias. Sin nombre de usuario se muestra «Lector/a». Las publicaciones conservan el nombre visible con el que se enviaron; eliminar una cuenta desvincula su identificador de las publicaciones.
 
