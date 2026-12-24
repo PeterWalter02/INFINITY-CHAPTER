@@ -8,7 +8,8 @@
 .community-card-icon svg { width: 22px; height: 22px; }
 .community-status { display: inline-flex; align-items: center; min-height: 28px; margin-block-start: 14px; padding: 0 10px; border-radius: 999px; background: var(--sand); color: var(--sand-ink); font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .community-card h3 { margin-block-start: 10px; font: 500 1.7rem/1.1 var(--font-editorial); letter-spacing: -.03em; }
-.community-card p:last-child { margin-block-start: 8px; color: var(--muted); line-height: 1.65; }
+.community-card h3 + p { margin-block-start: 8px; color: var(--muted); line-height: 1.65; }
+.community-card > a { margin-block-start: 5px; }
 .community-rules { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 18px 28px; align-items: start; margin-block-start: clamp(28px, 5vw, 52px); padding: clamp(18px, 3vw, 30px); border: 1px solid color-mix(in srgb, var(--forest) 16%, var(--line)); border-radius: var(--radius-md); background: color-mix(in srgb, var(--sage) 45%, var(--paper)); }
 .community-rules .eyebrow { margin-block-end: 8px; color: var(--forest-light); }
 .community-rules-copy > p:last-child { margin-block-start: 10px; max-width: 38ch; color: var(--muted); line-height: 1.65; }
