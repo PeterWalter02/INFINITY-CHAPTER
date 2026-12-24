@@ -86,6 +86,8 @@
 .book-rating svg { width: 13px; height: 13px; color: var(--gold); fill: currentColor; }
 .book-card h3 { margin-block-start: 4px; font-size: clamp(.9rem, 1.35vw, 1.03rem); line-height: 1.25; font-weight: 800; overflow-wrap: anywhere; }
 .book-author { color: var(--muted); font-size: .81rem; margin-block-start: 4px; overflow-wrap: anywhere; }
+.for-you-reason { display: flex; align-items: start; gap: 6px; margin-block-start: 9px; color: var(--forest-light); font-size: .76rem; line-height: 1.4; font-weight: 700; }
+.for-you-reason svg { width: 14px; height: 14px; flex: none; margin-block-start: 1px; }
 .empty-results { border: 1px dashed var(--line); border-radius: var(--radius-md); padding: 30px 16px; text-align: center; background: var(--surface); }
 .empty-results > svg { margin: 0 auto 8px; color: var(--forest-light); }
 .empty-results h3 { font-weight: 800; }
