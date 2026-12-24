@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import Link from "next/link";
 import { Footer } from "../../components/footer";
 import { Header } from "../../components/header";
 import { Icon } from "../../components/icon";
@@ -13,7 +14,8 @@ const spaces = [
   {
     icon: "community" as const,
     title: "Foro",
-    status: "Próximamente",
+    status: "Foro lector",
+    href: "/comunidad/foro",
     text: "Un lugar para abrir conversaciones sobre libros, autores y lecturas que te hayan marcado.",
   },
   {
@@ -40,11 +42,11 @@ export default function CommunityPage() {
         <div className="community-intro">
           <p className="eyebrow section-kicker"><Icon name="community" /> LECTORAS Y LECTORES</p>
           <h1 className="section-title">Comunidad</h1>
-          <p>Estamos preparando un espacio para compartir lecturas con calma, respeto y buenas conversaciones.</p>
+          <p>Un espacio para compartir lecturas con calma, respeto y buenas conversaciones.</p>
         </div>
 
         <section aria-labelledby="community-spaces-title">
-          <h2 className="community-section-title" id="community-spaces-title">Espacios en preparación</h2>
+          <h2 className="community-section-title" id="community-spaces-title">Espacios de la comunidad</h2>
           <ul className="community-grid">
             {spaces.map((space) => (
               <li className="community-card" key={space.title}>
@@ -52,6 +54,7 @@ export default function CommunityPage() {
                 <p className="community-status">{space.status}</p>
                 <h3>{space.title}</h3>
                 <p>{space.text}</p>
+                {space.href && <Link className="text-action" href={space.href}>Abrir foro <Icon name="arrow" /></Link>}
               </li>
             ))}
           </ul>
@@ -61,7 +64,7 @@ export default function CommunityPage() {
           <div className="community-rules-copy">
             <p className="eyebrow">ANTES DE ABRIR LAS PUERTAS</p>
             <h2 className="community-section-title" id="community-rules-title">Normas de convivencia</h2>
-            <p>El foro y el chat se activarán cuando estén listos sus sistemas de moderación, denuncia y protección frente al spam.</p>
+            <p>Puedes denunciar un hilo o una respuesta para que moderación la revise.</p>
           </div>
           <ul className="community-rules-list">
             {rules.map((rule) => (

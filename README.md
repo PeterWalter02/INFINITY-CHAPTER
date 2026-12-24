@@ -44,6 +44,10 @@ Con sesión iniciada, la portada muestra **Recomendado para ti** a partir de las
 
 En **Novedades** (`/novedades`) puedes consultar lanzamientos recientes en español y abrir sus fichas. Para editar la selección, abre **Admin → Libros** y guarda la **Fecha para Novedades** en la ficha. Consulta la [guía de activación en Supabase](documentación/2026-12-23-novedades-editoriales.md).
 
+## Foro de Comunidad
+
+En **Comunidad → Abrir foro** se pueden leer hilos sin cuenta y, al iniciar sesión, publicar, responder y denunciar. La [guía del foro](documentación/2026-12-24-foro-comunidad.md) explica cómo activar Supabase y probar la moderación.
+
 ## Comprobaciones
 
 | Comando | Uso |
