@@ -36,7 +36,7 @@ Ofrecer recomendaciones reales basadas en las valoraciones de 1 a 5 estrellas gu
 
 ## Cómo comprobar el funcionamiento
 
-1. Ejecutar la migración `supabase/migrations/2026122401_reader_recommendations.sql` en el SQL Editor de Supabase.
+1. Ejecutar las migraciones `supabase/migrations/2026122401_reader_recommendations.sql` y `supabase/migrations/2026122701_fix_reader_recommendations_ambiguity.sql` en el SQL Editor de Supabase.
 2. Opcionalmente ejecutar `supabase/tests/reader_recommendations.sql` como propietario de la base de datos (los datos de prueba se revierten con `rollback`).
 3. Iniciar sesión, abrir la portada y comprobar la sección «Recomendado para ti»; cerrar sesión y verificar que desaparece.
 4. Puntuar varios libros leídos y volver a la portada: las recomendaciones se recalculan al cargar o al volver a la pestaña.
@@ -53,3 +53,10 @@ Ofrecer recomendaciones reales basadas en las valoraciones de 1 a 5 estrellas gu
 - Aplicar la migración en Supabase para activar el RPC; hasta entonces la sección muestra un mensaje de error de carga al iniciar sesión.
 - El filtrado colaborativo necesita al menos 2 libros coincidentes y 5 valoraciones propias; con comunidades pequeñas predominará el arranque en frío.
 - Los motivos no nombran a otras personas; el motivo «Porque te gustó X» usa exclusivamente el título de un libro valorado por la persona actual.
+
+## Corrección (2026-12-27)
+
+- La función fallaba en ejecución con `42702 column reference "book_id" is ambiguous`: los parámetros de salida de `RETURNS TABLE` coincidían con columnas de los CTE en PL/pgSQL. La nueva migración `2026122701_fix_reader_recommendations_ambiguity.sql` reemplaza la función con `#variable_conflict use_column`.
+- Tras corregir la ambigüedad apareció un segundo error de ejecución, `42803 column "c.rating" must appear in the GROUP BY clause`, en el CTE `affinity`. Se sustituyó por `max(c.rating)`.
+- La función corregida se probó con PGlite reproduciendo las tablas y datos de `supabase/tests/reader_recommendations.sql`: devuelve recomendaciones colaborativas, de afinidad y populares, y rechaza llamadas sin sesión.
+- Pendiente: aplicar la nueva migración en Supabase y ejecutar `supabase/tests/reader_recommendations.sql` contra la base de datos.
