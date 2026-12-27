@@ -91,4 +91,42 @@ begin
 end;
 $$;
 
+reset role;
+
+insert into auth.users (id) values
+  ('a0000000-0000-4000-8000-000000000005'),
+  ('a0000000-0000-4000-8000-000000000006');
+
+insert into public.books (id, title, author, genre) values
+  ('b0000000-0000-4000-8000-000000000009', 'Mismo autor de tres', 'Autor D', 'drama');
+
+insert into public.reader_library (user_id, book_id, status, rating) values
+  ('a0000000-0000-4000-8000-000000000005', 'b0000000-0000-4000-8000-000000000008', 'read', 3),
+  ('a0000000-0000-4000-8000-000000000006', 'b0000000-0000-4000-8000-000000000008', 'read', 2);
+
+set local role authenticated;
+set local request.jwt.claim.sub = 'a0000000-0000-4000-8000-000000000005';
+
+do $$
+begin
+  if not exists (select 1 from public.recommend_books_for_reader(8)
+    where book_id = 'b0000000-0000-4000-8000-000000000009'
+      and reason = 'affinity'
+      and reason_book_id = 'b0000000-0000-4000-8000-000000000008')
+    then raise exception 'A 3-star rating did not produce affinity recommendations'; end if;
+end;
+$$;
+
+set local request.jwt.claim.sub = 'a0000000-0000-4000-8000-000000000006';
+
+do $$
+begin
+  if exists (select 1 from public.recommend_books_for_reader(8)
+    where book_id = 'b0000000-0000-4000-8000-000000000009'
+      and reason = 'affinity'
+      and reason_book_id = 'b0000000-0000-4000-8000-000000000008')
+    then raise exception 'A 2-star rating produced affinity recommendations'; end if;
+end;
+$$;
+
 rollback;
